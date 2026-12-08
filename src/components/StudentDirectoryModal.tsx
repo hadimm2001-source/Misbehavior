@@ -166,14 +166,15 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
 
         {/* Students Table */}
         <div className="flex-1 overflow-auto border border-gray-200 rounded-xl bg-gray-50/40">
-          <table className="w-full border-collapse text-xs md:text-sm text-right min-w-[560px]">
+          <table className="w-full border-collapse text-xs md:text-sm text-right min-w-[620px]">
             <thead className="sticky top-0 bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-bold z-10 shadow-xs">
               <tr>
                 <th className="p-3 w-12 text-center">#</th>
-                <th className="p-3">اسم الطالب (اضغط للملف السلوكي)</th>
+                <th className="p-3 text-right">اسم الطالب (اضغط للملف السلوكي)</th>
                 <th className="p-3">الفصل</th>
                 <th className="p-3">رقم جوال ولي الأمر</th>
-                <th className="p-3 text-center w-40">الإجراءات</th>
+                <th className="p-3 text-center w-40">التواصل والملف</th>
+                <th className="p-3 w-16 text-center">إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 bg-white">
@@ -190,7 +191,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                       <td className="p-2.5 text-center text-gray-400 font-mono text-[11px]">
                         {idx + 1}
                       </td>
-                      <td className="p-2.5 font-bold text-gray-800">
+                      <td className="p-2.5 text-right font-bold text-gray-800">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <button
                             type="button"
@@ -206,17 +207,6 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           >
                             {student.name}
                           </button>
-                          {onDeleteStudent && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteStudent(student)}
-                              className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
-                              title={`حذف الطالب المنقول (${student.name}) من قوائم المدرسة`}
-                              aria-label={`حذف الطالب ${student.name}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
                           {vCount > 0 && (
                             <span className="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                               {vCount} مخالفة
@@ -280,13 +270,26 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           </button>
                         </div>
                       </td>
+                      <td className="p-2.5 w-16 text-center align-middle">
+                        {onDeleteStudent && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteStudent(student)}
+                            className="mx-auto flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors cursor-pointer"
+                            title={`حذف الطالب المنقول (${student.name}) من قوائم المدرسة`}
+                            aria-label={`حذف الطالب ${student.name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="p-8 text-center text-gray-400 text-xs"
                   >
                     لا توجد نتائج مطابقة لبحثك
