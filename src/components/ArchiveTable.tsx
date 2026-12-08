@@ -276,6 +276,8 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
     const start = Date.now();
     try {
       await exportOrShareArchiveRecordAsPdf(record, phone);
+    } catch {
+      // Error toast is already displayed by exportOrShareElementAsPdf
     } finally {
       const elapsed = Date.now() - start;
       const waitMore = Math.max(0, 650 - elapsed);

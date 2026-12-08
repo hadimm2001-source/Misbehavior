@@ -101,10 +101,11 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
       await exportOrShareElementAsPdf({
         element: el,
         fileName: `${formLabelMap[formType]}_${cleanStdName}.pdf`,
-        title: `${formTitleMap[formType]} — ${record.name}`
+        title: `${formTitleMap[formType]} — ${record.name}`,
+        onFallbackPrint: handlePrintForm
       });
     } catch {
-      handlePrintForm();
+      // Error toast is already displayed by exportOrShareElementAsPdf
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {

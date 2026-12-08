@@ -144,10 +144,11 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       await exportOrShareElementAsPdf({
         element: el,
         fileName: `تقرير_حالة_${cleanStdName}.pdf`,
-        title: `تقرير حالة طالب — ${studentInfo.name}`
+        title: `تقرير حالة طالب — ${studentInfo.name}`,
+        onFallbackPrint: handlePrintCaseReport
       });
     } catch {
-      handlePrintCaseReport();
+      // Error toast is already displayed by exportOrShareElementAsPdf
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {

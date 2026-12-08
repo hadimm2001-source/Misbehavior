@@ -232,10 +232,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
         fileName: `${baseTitle}.pdf`,
         title: isSemesterSummaryOnly
           ? 'التقرير الإحصائي الفصلي — مدرسة الجشة المتوسطة'
-          : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`
+          : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`,
+        onFallbackPrint: handleDirectPrint
       });
     } catch {
-      handleDirectPrint();
+      // Error toast is already displayed by exportOrShareElementAsPdf
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {
