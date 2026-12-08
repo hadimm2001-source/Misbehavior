@@ -375,7 +375,7 @@ export async function generatePdfFromCleanHtml(options: {
   stage.style.boxSizing = 'border-box';
   stage.style.fontFamily = "'Tajawal', Tahoma, Arial, sans-serif";
   stage.style.direction = 'rtl';
-  stage.style.letterSpacing = '0px';
+  stage.style.letterSpacing = 'normal';
   stage.style.wordSpacing = 'normal';
   stage.style.display = 'block';
   stage.style.visibility = 'visible';
@@ -422,9 +422,10 @@ export async function generatePdfFromCleanHtml(options: {
         const safeCss = clonedDoc.createElement('style');
         safeCss.textContent = `
           *, *::before, *::after {
-            box-sizing: border-box;
+            box-sizing: border-box !important;
             font-family: 'Tajawal', Tahoma, Arial, sans-serif;
-            letter-spacing: 0px !important;
+            letter-spacing: normal !important;
+            word-spacing: normal !important;
           }
           html, body {
             margin: 0;
@@ -433,6 +434,42 @@ export async function generatePdfFromCleanHtml(options: {
             background: #ffffff !important;
             color: #0f172a !important;
             direction: rtl;
+          }
+          table.pdf-data-table {
+            border-collapse: collapse !important;
+            width: 100% !important;
+            table-layout: fixed !important;
+          }
+          table.pdf-data-table td,
+          table.pdf-data-table th {
+            vertical-align: middle !important;
+            padding: 10px 14px !important;
+            line-height: 1.5 !important;
+            box-sizing: border-box !important;
+            letter-spacing: normal !important;
+            word-spacing: normal !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+          }
+          td, th {
+            vertical-align: middle !important;
+            padding: 10px 14px !important;
+            line-height: 1.5 !important;
+            box-sizing: border-box !important;
+            letter-spacing: normal !important;
+            word-spacing: normal !important;
+          }
+          table.pdf-layout-table td,
+          table.pdf-layout-table th {
+            padding: 4px 6px !important;
+          }
+          table.pdf-mini-table td,
+          table.pdf-mini-table th {
+            padding: 2px 0 !important;
+          }
+          td.pdf-card-cell {
+            vertical-align: top !important;
+            padding: 12px !important;
           }
         `;
         clonedDoc.head.appendChild(safeCss);
@@ -549,7 +586,7 @@ function buildOfficialHeaderHtml(
   leftMeta: Array<{ label: string; value: string }>
 ): string {
   return `
-    <table style="width: 100%; border-collapse: collapse; border-bottom: 2px solid ${HEX.header}; margin-bottom: 12px;">
+    <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; border-bottom: 2px solid ${HEX.header}; margin-bottom: 12px;">
       <tbody>
         <tr>
           <td style="width: 34%; vertical-align: middle; text-align: right; padding: 0 0 10px 6px; font-size: 11px; font-weight: 700; color: ${HEX.text}; line-height: 1.55;">
@@ -606,11 +643,11 @@ export function buildArchiveRecordHtml(
     .map(
       (p, idx) => `
       <tr style="background-color: ${idx % 2 === 0 ? HEX.tintGreen : HEX.bg};">
-        <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 800; color: ${HEX.header}; width: 46px; font-size: 12px;">☑</td>
-        <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 700; color: ${HEX.header}; width: 78px; font-size: 11px;">الإجراء ${
+        <td style="width: 10%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; color: ${HEX.header}; font-size: 13px; line-height: 1.5; box-sizing: border-box;">☑</td>
+        <td style="width: 15%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 700; color: ${HEX.header}; font-size: 11.5px; line-height: 1.5; box-sizing: border-box;">الإجراء ${
           idx + 1
         }</td>
-        <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 8px; text-align: right; color: ${HEX.text}; font-size: 11.5px; line-height: 1.45;">${esc(
+        <td style="width: 75%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; color: ${HEX.text}; font-size: 11.5px; line-height: 1.5; box-sizing: border-box;">${esc(
           p
         )}</td>
       </tr>`
@@ -628,31 +665,31 @@ export function buildArchiveRecordHtml(
         ]
       )}
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12px; font-size: 11.5px;">
         <tbody>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 20%; font-weight: 800;">اسم الطالب</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 800; color: ${HEX.text}; width: 40%;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">اسم الطالب</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; color: ${HEX.text}; line-height: 1.5; box-sizing: border-box;">${esc(
               record.name
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 16%; font-weight: 800;">الصف</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 700; color: ${HEX.text}; width: 24%;">${esc(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الصف</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 700; color: ${HEX.text}; line-height: 1.5; box-sizing: border-box;">${esc(
               record.cls
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">جوال ولي الأمر</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-family: monospace; font-weight: 700; text-align: right;">${ltr(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">جوال ولي الأمر</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-family: monospace; font-weight: 700; line-height: 1.5; box-sizing: border-box;">${ltr(
               phoneDisplay
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 6px 8px; text-align: right; font-weight: 800;">الدرجة</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 6px 8px; font-weight: 900;">${esc(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الدرجة</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 900; line-height: 1.5; box-sizing: border-box;">${esc(
               record.degree
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">المشكلة السلوكية</th>
-            <td colspan="3" style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; white-space: pre-line; color: ${HEX.text}; font-weight: 600;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">المشكلة السلوكية</th>
+            <td colspan="3" style="width: 80%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; white-space: pre-line; color: ${HEX.text}; font-weight: 600; line-height: 1.5; box-sizing: border-box;">${esc(
               record.problem
             )}</td>
           </tr>
@@ -663,18 +700,18 @@ export function buildArchiveRecordHtml(
         الإجراءات التربوية والنظامية المعتمدة حيال المشكلة:
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 16px;">
         <thead>
           <tr style="background: ${HEX.surface}; color: ${HEX.header}; font-size: 11.5px;">
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: center;">المنفذ</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: center;">الإجراء</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; text-align: right;">وصف الإجراء التفصيلي</th>
+            <th style="width: 10%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">المنفذ</th>
+            <th style="width: 15%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الإجراء</th>
+            <th style="width: 75%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">وصف الإجراء التفصيلي</th>
           </tr>
         </thead>
         <tbody>${procsRowsHtml}</tbody>
       </table>
 
-      <table style="width: 100%; border-collapse: collapse; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700; color: ${HEX.text};">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700; color: ${HEX.text};">
         <tbody>
           <tr>
             <td style="width: 33%; padding: 4px;">
@@ -778,7 +815,7 @@ export function buildOfficialFormHtml(params: {
         <div style="border-bottom: 1px dotted ${HEX.borderStrong}; height: 12px;"></div>
       </div>
 
-      <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; text-align: center; font-size: 11.5px; font-weight: 700;">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: separate; border-spacing: 8px 0; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
             <td style="width: 33%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px;">
@@ -819,12 +856,12 @@ export function buildOfficialFormHtml(params: {
         <p style="margin: 0 0 10px; text-align: justify;">
           ونظراً لأهمية التكامل بين البيت والمدرسة لمعالجة الموقف تربوياً ودعم انضباط الطالب، نأمل من سعادتكم التكرم بحضوركم لمكتب التوجيه الطلابي بالمدرسة في الموعد المحدد أدناه:
         </p>
-        <table style="width: 100%; border-collapse: collapse; background: ${HEX.tint}; border: 1px solid ${HEX.header}; margin-bottom: 10px; font-size: 11.5px; font-weight: 800; color: ${HEX.header}; text-align: center;">
+        <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; background: ${HEX.tint}; border: 1px solid ${HEX.header}; margin-bottom: 10px; font-size: 11.5px; font-weight: 800; color: ${HEX.header}; text-align: center;">
           <tbody>
             <tr>
-              <td style="padding: 7px;">اليوم: ${esc(meetingDay || '............')}</td>
-              <td style="padding: 7px;">الموافق: ${ltr(meetingDate || '.... / .... / 144هـ')}</td>
-              <td style="padding: 7px;">الساعة: ${esc(meetingTime || '09:00 صباحاً')}</td>
+              <td style="width: 33%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">اليوم: ${esc(meetingDay || '............')}</td>
+              <td style="width: 34%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">الموافق: ${ltr(meetingDate || '.... / .... / 144هـ')}</td>
+              <td style="width: 33%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">الساعة: ${esc(meetingTime || '09:00 صباحاً')}</td>
             </tr>
           </tbody>
         </table>
@@ -833,7 +870,7 @@ export function buildOfficialFormHtml(params: {
         </div>
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11.5px; font-weight: 700; margin-bottom: 14px;">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700; margin-bottom: 14px;">
         <tbody>
           <tr>
             <td style="width: 50%; padding: 4px;">
@@ -859,12 +896,12 @@ export function buildOfficialFormHtml(params: {
       `(${todayStr})`
     )}، وسأقوم بمراجعة مكتب التوجيه الطلابي في الموعد المحدد بإذن الله.
         </div>
-        <table style="width: 100%; border-collapse: collapse; font-weight: 700; color: ${HEX.textMuted}; font-size: 11px;">
+        <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-weight: 700; color: ${HEX.textMuted}; font-size: 11px;">
           <tbody>
             <tr>
-              <td style="text-align: right;">اسم ولي الأمر: ......................</td>
-              <td style="text-align: center;">التوقيع: ..................</td>
-              <td style="text-align: left;">التاريخ: .... / .... / 144هـ</td>
+              <td style="width: 38%; text-align: right;">اسم ولي الأمر: ......................</td>
+              <td style="width: 30%; text-align: center;">التوقيع: ..................</td>
+              <td style="width: 32%; text-align: left;">التاريخ: .... / .... / 144هـ</td>
             </tr>
           </tbody>
         </table>
@@ -895,16 +932,16 @@ export function buildOfficialFormHtml(params: {
       record.cls
     )}</strong>)، وذلك للنظر في حالته واتخاذ القرار التربوي والنظامي المناسب حيالها، وفق البيانات التالية:
         </p>
-        <table style="width: 100%; border-collapse: collapse; background: ${HEX.surface}; border: 1px solid ${HEX.border}; font-size: 11.5px;">
+        <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; background: ${HEX.surface}; border: 1px solid ${HEX.borderStrong}; font-size: 11.5px;">
           <tbody>
             <tr>
-              <td style="padding: 6px 8px; width: 50%;"><strong style="color: ${HEX.header};">إجمالي المخالفات:</strong> <strong style="color: ${HEX.red};">${ltr(`(${totalCount})`)} مخالفات</strong></td>
-              <td style="padding: 6px 8px; width: 50%;"><strong style="color: ${HEX.header};">جوال ولي الأمر:</strong> <span style="font-family: monospace; font-weight: 700;">${ltr(
+              <td style="width: 50%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; line-height: 1.5; box-sizing: border-box;"><strong style="color: ${HEX.header};">إجمالي المخالفات:</strong> <strong style="color: ${HEX.red};">${ltr(`(${totalCount})`)} مخالفات</strong></td>
+              <td style="width: 50%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; line-height: 1.5; box-sizing: border-box;"><strong style="color: ${HEX.header};">جوال ولي الأمر:</strong> <span style="font-family: monospace; font-weight: 700;">${ltr(
                 formatPhoneDisplay(record.phone)
               )}</span></td>
             </tr>
             <tr>
-              <td colspan="2" style="padding: 6px 8px; border-top: 1px solid ${HEX.border};"><strong style="color: ${HEX.header};">مبررات الإحالة للجنة:</strong> ${esc(
+              <td colspan="2" style="width: 100%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; line-height: 1.5; box-sizing: border-box;"><strong style="color: ${HEX.header};">مبررات الإحالة للجنة:</strong> ${esc(
       reasonText
     )}</td>
             </tr>
@@ -924,7 +961,7 @@ export function buildOfficialFormHtml(params: {
         <div style="border-bottom: 1px dotted ${HEX.borderStrong}; height: 16px;"></div>
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11.5px; font-weight: 700;">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
             <td style="width: 33%; padding: 4px;">
@@ -959,31 +996,31 @@ export function buildOfficialFormHtml(params: {
         ]
       )}
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12px; font-size: 11.5px;">
         <tbody>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 18%; font-weight: 800;">اسم الطالب</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 800; width: 42%;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">اسم الطالب</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">${esc(
               record.name
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 16%; font-weight: 800;">الصف</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 700; width: 24%;">${esc(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الصف</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 700; line-height: 1.5; box-sizing: border-box;">${esc(
               record.cls
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">نوع المخالفة</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 600; white-space: pre-line;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">نوع المخالفة</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 600; white-space: pre-line; line-height: 1.5; box-sizing: border-box;">${esc(
               record.problem
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 6px 8px; text-align: right; font-weight: 800;">الدرجة / التكرار</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 6px 8px; font-weight: 900;">${esc(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الدرجة / التكرار</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 900; line-height: 1.5; box-sizing: border-box;">${esc(
               record.degree
             )} ${ltr(`(${record.count || 1})`)}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">الإجراء المتخذ</th>
-            <td colspan="3" style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 600;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الإجراء المتخذ</th>
+            <td colspan="3" style="width: 80%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 600; line-height: 1.5; box-sizing: border-box;">${esc(
               primaryProcedure
             )}</td>
           </tr>
@@ -1009,14 +1046,14 @@ export function buildStudentCaseReportHtml(params: {
   const rowsHtml =
     chronologicalRecords.length > 0
       ? `
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 14px; font-size: 11px;">
         <thead>
           <tr style="background: ${HEX.tint}; color: ${HEX.header};">
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: center; width: 32px;">م</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: center; width: 82px;">التاريخ</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: right;">المشكلة السلوكية المرصودة</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: center; width: 84px;">الدرجة</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 6px; text-align: right; width: 32%;">الإجراء النظامي المتخذ</th>
+            <th style="width: 7%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">م</th>
+            <th style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">التاريخ</th>
+            <th style="width: 35%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">المشكلة السلوكية المرصودة</th>
+            <th style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الدرجة</th>
+            <th style="width: 30%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الإجراء النظامي المتخذ</th>
           </tr>
         </thead>
         <tbody>
@@ -1033,19 +1070,19 @@ export function buildStudentCaseReportHtml(params: {
                   : suggested.procedureText;
               return `
                 <tr style="background: ${idx % 2 === 0 ? HEX.bg : HEX.surface};">
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 800;">${
+                  <td style="width: 7%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">${
                     idx + 1
                   }</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-family: monospace;">${ltr(
+                  <td style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-family: monospace; line-height: 1.5; box-sizing: border-box;">${ltr(
                     rec.date
                   )}</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: right; white-space: pre-line;">${esc(
+                  <td style="width: 35%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; white-space: pre-line; line-height: 1.5; box-sizing: border-box;">${esc(
                     rec.problem
                   )}</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 800; color: ${HEX.red};">${esc(
+                  <td style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; color: ${HEX.red}; line-height: 1.5; box-sizing: border-box;">${esc(
                     rec.degree
                   )}</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: right;">${esc(
+                  <td style="width: 30%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; line-height: 1.5; box-sizing: border-box;">${esc(
                     procText
                   )}</td>
                 </tr>
@@ -1070,25 +1107,25 @@ export function buildStudentCaseReportHtml(params: {
         ]
       )}
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12px; font-size: 11.5px;">
         <tbody>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 18%; font-weight: 800;">اسم الطالب</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 800; width: 42%;">${esc(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">اسم الطالب</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">${esc(
               name
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 16%; font-weight: 800;">الصف</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 700; width: 24%;">${esc(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الصف</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 700; line-height: 1.5; box-sizing: border-box;">${esc(
               cls
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">جوال ولي الأمر</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-family: monospace; font-weight: 700; text-align: right;">${ltr(
+            <th style="width: 20%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">جوال ولي الأمر</th>
+            <td style="width: 38%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-family: monospace; font-weight: 700; line-height: 1.5; box-sizing: border-box;">${ltr(
               formatPhoneDisplay(phone)
             )}</td>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 6px 8px; text-align: right; font-weight: 800;">إجمالي المخالفات</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 6px 8px; font-weight: 900;">${ltr(
+            <th style="width: 18%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">إجمالي المخالفات</th>
+            <td style="width: 24%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 900; line-height: 1.5; box-sizing: border-box;">${ltr(
               chronologicalRecords.length
             )} مخالفة</td>
           </tr>
@@ -1107,7 +1144,7 @@ export function buildStudentCaseReportHtml(params: {
         <div style="border-bottom: 1px dotted ${HEX.borderStrong}; height: 15px;"></div>
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11.5px; font-weight: 700;">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
             <td style="width: 33%; padding: 4px;">
@@ -1171,7 +1208,7 @@ export function buildMainReportHtml(params: {
       .map(
         (g) => `
         <div style="margin-bottom: 10px; font-size: 11.5px;">
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 4px;">
+          <table class="pdf-mini-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4px;">
             <tbody>
               <tr>
                 <td style="text-align: right; font-weight: 800; color: ${HEX.text};">${esc(
@@ -1196,7 +1233,7 @@ export function buildMainReportHtml(params: {
       .map(
         (d) => `
         <div style="margin-bottom: 7px; font-size: 11px;">
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 3px;">
+          <table class="pdf-mini-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3px;">
             <tbody>
               <tr>
                 <td style="text-align: right; font-weight: 700; color: ${HEX.text};">الدرجة ${esc(
@@ -1228,7 +1265,7 @@ export function buildMainReportHtml(params: {
               const barColor = idx === 0 ? HEX.header : HEX.blue;
               return `
                 <div style="margin-bottom: 10px; font-size: 11.5px;">
-                  <table style="width: 100%; border-collapse: collapse; margin-bottom: 4px;">
+                  <table class="pdf-mini-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4px;">
                     <tbody>
                       <tr>
                         <td style="text-align: right; font-weight: 700; color: ${HEX.text};">${ltr(
@@ -1259,16 +1296,16 @@ export function buildMainReportHtml(params: {
           ]
         )}
 
-        <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; margin-bottom: 12px;">
+        <table class="pdf-layout-table" style="width: 100%; border-collapse: separate; border-spacing: 8px 0; table-layout: fixed; margin-bottom: 12px;">
           <tbody>
             <tr>
-              <td style="width: 50%; vertical-align: top; background: ${HEX.surface}; border: 1px solid ${HEX.borderStrong}; border-radius: 10px; padding: 12px;">
+              <td class="pdf-card-cell" style="width: 50%; vertical-align: top; background: ${HEX.surface}; border: 1px solid ${HEX.borderStrong}; border-radius: 10px; padding: 12px;">
                 <div style="font-size: 13px; font-weight: 900; color: ${HEX.header}; margin-bottom: 10px; border-bottom: 1px solid ${HEX.border}; padding-bottom: 5px;">
                   أ) توزيع المخالفات حسب الصفوف الدراسية
                 </div>
                 ${gradesHtml}
               </td>
-              <td style="width: 50%; vertical-align: top; background: ${HEX.surface}; border: 1px solid ${HEX.borderStrong}; border-radius: 10px; padding: 12px;">
+              <td class="pdf-card-cell" style="width: 50%; vertical-align: top; background: ${HEX.surface}; border: 1px solid ${HEX.borderStrong}; border-radius: 10px; padding: 12px;">
                 <div style="font-size: 13px; font-weight: 900; color: ${HEX.header}; margin-bottom: 10px; border-bottom: 1px solid ${HEX.border}; padding-bottom: 5px;">
                   ب) توزيع المخالفات حسب الدرجة
                 </div>
@@ -1285,7 +1322,7 @@ export function buildMainReportHtml(params: {
           ${topViolationsHtml}
         </div>
 
-        <table style="width: 100%; border-collapse: collapse; text-align: center; margin-top: 18px; font-size: 11.5px; font-weight: 700;">
+        <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 18px; font-size: 11.5px; font-weight: 700;">
           <tbody>
             <tr>
               <td style="width: 33%; padding: 4px;">
@@ -1324,23 +1361,23 @@ export function buildMainReportHtml(params: {
         ]
       )}
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12px; font-size: 11.5px;">
         <tbody>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; width: 22%; font-weight: 800;">بيانات الطلاب</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px;">
+            <th style="width: 22%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">بيانات الطلاب</th>
+            <td style="width: 78%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; line-height: 1.5; box-sizing: border-box;">
               ${students
                 .map(
                   (s) => `
-                  <table style="width: 100%; border-collapse: collapse; background: ${HEX.surface}; border: 1px solid ${HEX.border}; margin-bottom: 4px;">
+                  <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; background: ${HEX.surface}; border: 1px solid ${HEX.border}; margin-bottom: 4px;">
                     <tbody>
                       <tr>
-                        <td style="padding: 4px 8px; text-align: right; font-weight: 800; color: ${HEX.text};">${esc(
+                        <td style="width: 70%; padding: 6px 10px; vertical-align: middle; text-align: right; font-weight: 800; color: ${HEX.text}; line-height: 1.5; box-sizing: border-box;">${esc(
                     s.name
                   )} <span style="background: ${HEX.tint}; color: ${HEX.header}; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; margin-right: 4px;">${esc(
                     s.cls
                   )}</span></td>
-                        <td style="padding: 4px 8px; text-align: left; font-family: monospace; font-weight: 700; color: ${HEX.textMuted}; white-space: nowrap;">${ltr(
+                        <td style="width: 30%; padding: 6px 10px; vertical-align: middle; text-align: left; font-family: monospace; font-weight: 700; color: ${HEX.textMuted}; white-space: nowrap; line-height: 1.5; box-sizing: border-box;">${ltr(
                     formatPhoneDisplay(s.phone)
                   )}</td>
                       </tr>
@@ -1351,20 +1388,20 @@ export function buildMainReportHtml(params: {
             </td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">الصف الدراسي</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; font-weight: 700;">${esc(
+            <th style="width: 22%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الصف الدراسي</th>
+            <td style="width: 78%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 700; line-height: 1.5; box-sizing: border-box;">${esc(
               distinctClasses
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 6px 8px; text-align: right; font-weight: 800;">وصف المشكلة</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; padding: 6px 8px; white-space: pre-line; font-weight: 600;">${esc(
+            <th style="width: 22%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tint}; color: ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">وصف المشكلة</th>
+            <td style="width: 78%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; white-space: pre-line; font-weight: 600; line-height: 1.5; box-sizing: border-box;">${esc(
               problem
             )}</td>
           </tr>
           <tr>
-            <th style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 6px 8px; text-align: right; font-weight: 800;">درجة المخالفة</th>
-            <td style="border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 6px 8px; font-weight: 900;">${esc(
+            <th style="width: 22%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRedHeader}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">درجة المخالفة</th>
+            <td style="width: 78%; border: 1px solid ${HEX.borderStrong}; background: ${HEX.tintRed}; color: ${HEX.red}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 900; line-height: 1.5; box-sizing: border-box;">${esc(
               degree
             )}</td>
           </tr>
@@ -1375,12 +1412,12 @@ export function buildMainReportHtml(params: {
         الإجراءات التربوية والعلاجية المحددة:
       </div>
 
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11.5px;">
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 16px; font-size: 11.5px;">
         <thead>
           <tr style="background: ${HEX.surface}; color: ${HEX.header};">
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; width: 46px;">المنفذ</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; width: 78px;">الإجراء</th>
-            <th style="border: 1px solid ${HEX.borderStrong}; padding: 5px 8px; text-align: right;">وصف الإجراء التفصيلي</th>
+            <th style="width: 10%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">المنفذ</th>
+            <th style="width: 15%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الإجراء</th>
+            <th style="width: 75%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">وصف الإجراء التفصيلي</th>
           </tr>
         </thead>
         <tbody>
@@ -1389,15 +1426,17 @@ export function buildMainReportHtml(params: {
               const checked = checkedProcs[idx];
               return `
                 <tr style="background: ${checked ? HEX.tintGreen : HEX.bg};">
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 800; color: ${
+                  <td style="width: 10%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; color: ${
                 checked ? HEX.header : '#94a3b8'
-              }; font-size: 13px;">${checked ? '☑' : '☐'}</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 6px; text-align: center; font-weight: 700; color: ${HEX.header};">الإجراء ${
+              }; font-size: 13px; line-height: 1.5; box-sizing: border-box;">${
+                checked ? '☑' : '☐'
+              }</td>
+                  <td style="width: 15%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 700; color: ${HEX.header}; line-height: 1.5; box-sizing: border-box;">الإجراء ${
                 idx + 1
               }</td>
-                  <td style="border: 1px solid ${HEX.borderStrong}; padding: 5px 8px; text-align: right; font-weight: ${
+                  <td style="width: 75%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: ${
                 checked ? '700' : '500'
-              }; line-height: 1.45;">${esc(proc)}</td>
+              }; line-height: 1.5; box-sizing: border-box;">${esc(proc)}</td>
                 </tr>
               `;
             })
@@ -1405,7 +1444,7 @@ export function buildMainReportHtml(params: {
         </tbody>
       </table>
 
-      <table style="width: 100%; border-collapse: collapse; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700;">
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
             <td style="width: 33%; padding: 4px;">

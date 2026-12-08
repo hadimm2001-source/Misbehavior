@@ -111,6 +111,37 @@ input[type="date"] {
     width: 100% !important;
   }
 
+  #print-area table.pdf-data-table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  #print-area td,
+  #print-area th {
+    vertical-align: middle !important;
+    padding: 10px 14px !important;
+    line-height: 1.5 !important;
+    box-sizing: border-box !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+  }
+
+  #print-area table.pdf-layout-table td,
+  #print-area table.pdf-layout-table th {
+    padding: 4px 6px !important;
+  }
+
+  #print-area table.pdf-mini-table td,
+  #print-area table.pdf-mini-table th {
+    padding: 2px 0 !important;
+  }
+
+  #print-area td.pdf-card-cell {
+    vertical-align: top !important;
+    padding: 12px !important;
+  }
+
   tr,
   td,
   th {
