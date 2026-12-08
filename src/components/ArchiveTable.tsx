@@ -16,7 +16,6 @@ import {
   Calendar,
   RotateCcw,
   FileSignature,
-  CloudUpload,
   PieChart
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
@@ -38,7 +37,6 @@ interface ArchiveTableProps {
   ) => void;
   onOpenSmartWhatsAppForRecord?: (record: ArchiveRecord, phone: string) => void;
   onOpenSemesterReport?: () => void;
-  onUploadLocalToCloud?: () => void;
   onExportBackup?: () => void;
   onRestoreBackup?: (file: File) => void;
 }
@@ -53,7 +51,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
   onOpenOfficialForm,
   onOpenSmartWhatsAppForRecord,
   onOpenSemesterReport,
-  onUploadLocalToCloud,
   onExportBackup,
   onRestoreBackup
 }) => {
@@ -270,11 +267,11 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
   return (
     <div
       id="archive-section"
-      className="bg-white rounded-2xl p-4 sm:p-5 md:p-7 shadow-sm border border-emerald-100/80 border-t-4 border-t-[#16a085] no-print max-w-full overflow-hidden"
+      className="bg-white rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-sm border border-emerald-100/80 border-t-4 border-t-[#16a085] no-print w-full max-w-full overflow-hidden"
     >
-      {/* Section Header & Backup / Export Toolbar */}
+      {/* Section Header & Touch-Friendly Wrapping Toolbar */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 mb-5">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="text-[#16a085] text-base md:text-lg font-bold flex items-center gap-2">
             <Archive className="w-5 h-5 text-[#16a085] shrink-0" />
             <span>أرشيف معالجة المشكلات السلوكية للطلاب</span>
@@ -284,16 +281,16 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
           </span>
         </div>
 
-        {/* Action Buttons: Semester Report, Excel, Cloud Upload, JSON Backup/Restore */}
+        {/* Flexible Touch-Friendly Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           {onOpenSemesterReport && (
             <button
               type="button"
               onClick={onOpenSemesterReport}
-              className="text-xs bg-[#16a085] hover:bg-[#138d75] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
-              title="عرض وطباعة التقرير الإحصائي الفصلي المصور (A4 / PDF) المرفوع لمدير المدرسة"
+              className="min-h-[40px] text-xs bg-[#16a085] hover:bg-[#138d75] text-white px-3.5 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
+              title="عرض وتصدير التقرير الإحصائي الفصلي المصور (PDF / A4)"
             >
-              <PieChart className="w-3.5 h-3.5 shrink-0" />
+              <PieChart className="w-4 h-4 shrink-0" />
               <span>التقرير الفصلي المصور (PDF)</span>
             </button>
           )}
@@ -302,23 +299,11 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             <button
               type="button"
               onClick={exportArchiveToExcel}
-              className="text-xs bg-[#27ae60] hover:bg-[#219653] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
+              className="min-h-[40px] text-xs bg-[#27ae60] hover:bg-[#219653] text-white px-3.5 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
               title="تصدير السجل المصفّى حالياً إلى ملف Excel (.xlsx) منسق من اليمين لليسار"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>تصدير Excel (.xlsx)</span>
-            </button>
-          )}
-
-          {onUploadLocalToCloud && (
-            <button
-              type="button"
-              onClick={onUploadLocalToCloud}
-              className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-              title="ترحيل ورفع جميع السجلات المحفوظة محلياً إلى Firestore بضغطة زر"
-            >
-              <CloudUpload className="w-3.5 h-3.5 shrink-0" />
-              <span>رفع السجلات المحلية للسحابة</span>
             </button>
           )}
 
@@ -326,10 +311,10 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             <button
               type="button"
               onClick={onExportBackup}
-              className="text-xs bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-200 px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="min-h-[40px] text-xs bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-200 px-3.5 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               title="حفظ نسخة احتياطية كاملة للأرشيف والطلاب بصيغة JSON"
             >
-              <Download className="w-3.5 h-3.5 shrink-0" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>تصدير نسخة احتياطية (JSON)</span>
             </button>
           )}
@@ -346,10 +331,10 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs bg-cyan-50 hover:bg-cyan-100 text-[#2980b9] border border-[#b2ebf2] px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                className="min-h-[40px] text-xs bg-cyan-50 hover:bg-cyan-100 text-[#2980b9] border border-[#b2ebf2] px-3.5 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 title="استعادة نسخة احتياطية من ملف JSON دون فقدان البيانات الحالية"
               >
-                <Upload className="w-3.5 h-3.5 shrink-0" />
+                <Upload className="w-4 h-4 shrink-0" />
                 <span>استعادة نسخة احتياطية</span>
               </button>
             </>
@@ -359,7 +344,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
 
       {/* Quick Statistics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-        <div className="bg-gradient-to-l from-emerald-50/90 to-white border border-emerald-200/80 rounded-xl p-3.5 flex items-center gap-3">
+        <div className="bg-gradient-to-l from-emerald-50/90 to-white border border-emerald-200/80 rounded-xl p-3.5 flex items-center gap-3 min-w-0">
           <div className="bg-[#16a085]/10 text-[#16a085] p-2.5 rounded-xl shrink-0">
             <BarChart3 className="w-5 h-5" />
           </div>
@@ -374,7 +359,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
           </div>
         </div>
 
-        <div className="bg-gradient-to-l from-cyan-50/70 to-white border border-[#b2ebf2] rounded-xl p-3.5 flex items-center gap-3">
+        <div className="bg-gradient-to-l from-cyan-50/70 to-white border border-[#b2ebf2] rounded-xl p-3.5 flex items-center gap-3 min-w-0">
           <div className="bg-[#27ae60]/10 text-[#27ae60] p-2.5 rounded-xl shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
@@ -396,7 +381,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
           </div>
         </div>
 
-        <div className="bg-gradient-to-l from-emerald-50/60 to-white border border-emerald-200/70 rounded-xl p-3.5 flex items-center gap-3">
+        <div className="bg-gradient-to-l from-emerald-50/60 to-white border border-emerald-200/70 rounded-xl p-3.5 flex items-center gap-3 min-w-0">
           <div className="bg-[#2980b9]/10 text-[#2980b9] p-2.5 rounded-xl shrink-0">
             <GraduationCap className="w-5 h-5" />
           </div>
@@ -419,8 +404,8 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
         </div>
       </div>
 
-      {/* Advanced Filter Bar */}
-      <div className="bg-gray-50/70 border border-[#b2ebf2]/70 rounded-xl p-3.5 mb-5 space-y-3">
+      {/* Advanced Filter Bar (16px text-base inputs prevent iOS auto-zoom in Portrait & Landscape) */}
+      <div className="bg-gray-50/70 border border-[#b2ebf2]/70 rounded-xl p-3 sm:p-3.5 mb-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative min-w-0">
             <input
@@ -429,7 +414,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               value={filterNameOrClass}
               onChange={(e) => setFilterNameOrClass(e.target.value)}
               placeholder="ابحث باسم الطالب أو الفصل..."
-              className="w-full max-w-full min-w-0 p-2.5 pr-8 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20"
+              className="w-full max-w-full min-w-0 p-2.5 pr-8 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20"
             />
             <Search className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -439,7 +424,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               id="filterArchiveClass"
               value={filterClass}
               onChange={(e) => setFilterClass(e.target.value)}
-              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
+              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
             >
               <option value="الكل">جميع الصفوف</option>
               {sortedClasses.map(([normKey, displayValue]) => (
@@ -455,7 +440,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               id="filterArchiveDegree"
               value={filterDegree}
               onChange={(e) => setFilterDegree(e.target.value)}
-              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
+              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
             >
               <option value="الكل">جميع درجات المخالفات</option>
               <option value="الأولى">الدرجة الأولى</option>
@@ -472,7 +457,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               id="filterArchiveCount"
               value={filterCount}
               onChange={(e) => setFilterCount(e.target.value)}
-              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
+              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085] focus:ring-1 focus:ring-emerald-500/20 cursor-pointer"
             >
               <option value="الكل">الكل (مرات التكرار)</option>
               <option value="1">مرة واحدة فقط</option>
@@ -496,7 +481,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               id="filterDateFrom"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085]"
+              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085]"
             />
           </div>
 
@@ -513,7 +498,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               id="filterDateTo"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-white focus:outline-none focus:border-[#16a085]"
+              className="w-full max-w-full min-w-0 p-2.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-white focus:outline-none focus:border-[#16a085]"
             />
           </div>
 
@@ -522,7 +507,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="w-full lg:w-auto justify-center bg-white hover:bg-red-50 text-red-600 border border-red-200 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[42px] w-full lg:w-auto justify-center bg-white hover:bg-red-50 text-red-600 border border-red-200 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>إعادة ضبط التصفية</span>
@@ -532,10 +517,10 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
         </div>
       </div>
 
-      {/* Records Table */}
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
+      {/* Contained Horizontal Scroll Table Wrapper (keeps outer page width fixed) */}
+      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 touch-pan-x">
         <table
-          className="w-full border-collapse text-xs md:text-sm text-center min-w-[840px]"
+          className="w-full border-collapse text-xs md:text-sm text-center min-w-[820px]"
           id="archiveTable"
         >
           <thead>
@@ -564,7 +549,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                       index % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
                     }`}
                   >
-                    <td className="p-3 font-mono text-[11px] text-gray-500">
+                    <td className="p-3 font-mono text-[11px] text-gray-500 whitespace-nowrap">
                       {record.date}
                     </td>
                     <td className="p-3 font-bold text-gray-800 text-right">
@@ -579,11 +564,11 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                         {record.name}
                       </button>
                     </td>
-                    <td className="p-3 font-medium text-gray-600">
+                    <td className="p-3 font-medium text-gray-600 whitespace-nowrap">
                       {record.cls}
                     </td>
-                    <td className="p-3 font-mono text-xs" dir="ltr">
-                      <div className="flex items-center justify-center gap-1 text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">
+                    <td className="p-3 font-mono text-xs whitespace-nowrap" dir="ltr">
+                      <div className="inline-flex items-center justify-center gap-1 text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">
                         <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
                         <span className="font-bold">
                           {formatPhoneDisplay(phone)}
@@ -620,10 +605,10 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                                 record.count >= 3 ? 'referral' : 'pledge'
                               )
                             }
-                            className="bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                            className="min-h-[32px] bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
                             title="توليد وطباعة النماذج الرسمية (تعهد خطي / استدعاء ولي أمر / إحالة للجنة)"
                           >
-                            <FileSignature className="w-3 h-3" />
+                            <FileSignature className="w-3.5 h-3.5 shrink-0" />
                             <span>النماذج</span>
                           </button>
                         )}
@@ -633,20 +618,20 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                           onClick={() =>
                             onOpenSmartWhatsAppForRecord?.(record, phone)
                           }
-                          className="bg-[#25d366] hover:bg-[#128c7e] text-white px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
+                          className="min-h-[32px] bg-[#25d366] hover:bg-[#128c7e] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
                           title="إرسال إشعار لولي الأمر بالقوالب الذكية عبر واتساب"
                         >
-                          <Send className="w-3 h-3" />
+                          <Send className="w-3.5 h-3.5 shrink-0" />
                           <span>واتساب</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => onViewProcedures(record)}
-                          className="bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                          className="min-h-[32px] bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           title="عرض تفاصيل الإجراءات المتخذة"
                         >
-                          <Eye className="w-3 h-3" />
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
                           <span>الخطوات</span>
                         </button>
 
@@ -654,7 +639,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onDeleteRecord(record.id)}
-                            className="text-gray-400 hover:text-red-600 p-1 rounded-md transition-colors cursor-pointer"
+                            className="text-gray-400 hover:text-red-600 p-1.5 rounded-md transition-colors cursor-pointer"
                             title="حذف هذا السجل"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

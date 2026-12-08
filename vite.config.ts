@@ -14,6 +14,7 @@ export default defineConfig({
           react: ['react', 'react-dom'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           xlsx: ['xlsx'],
+          pdf: ['html2canvas', 'jspdf'],
         },
       },
     },

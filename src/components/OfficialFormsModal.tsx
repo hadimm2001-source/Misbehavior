@@ -5,10 +5,13 @@ import {
   FileSignature,
   MailCheck,
   Users,
-  Calendar
+  Calendar,
+  Share2,
+  Loader2
 } from 'lucide-react';
 import { ArchiveRecord } from '../types.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
+import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
 import {
   extractBaseProblem,
   getSuggestedNextProcedure
@@ -36,6 +39,7 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
   const [meetingDate, setMeetingDate] = useState<string>('');
   const [meetingTime, setMeetingTime] = useState<string>('09:00 صباحاً');
   const [referralReasonNote, setReferralReasonNote] = useState<string>('');
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
 
   useEffect(() => {
     setFormType(initialFormType);
@@ -79,6 +83,30 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
         document.body.classList.remove('print-mode-official-form');
       }, 500);
     }, 60);
+  };
+
+  const handleExportOrShareFormPdf = async () => {
+    const el = document.getElementById('official-form-print-sheet');
+    if (!el || isGeneratingPdf) return;
+
+    setIsGeneratingPdf(true);
+    try {
+      const formLabelMap: Record<OfficialFormType, string> = {
+        pledge: 'تعهد_خطي',
+        summons: 'استدعاء_ولي_أمر',
+        referral: 'إحالة_لجنة_التوجيه'
+      };
+      const cleanStdName = record.name.trim().replace(/\s+/g, '_');
+      await exportOrShareElementAsPdf({
+        element: el,
+        fileName: `${formLabelMap[formType]}_${cleanStdName}.pdf`,
+        title: `${formTitleMap[formType]} — ${record.name}`
+      });
+    } catch {
+      handlePrintForm();
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   const formTitleMap: Record<OfficialFormType, string> = {
@@ -424,11 +452,11 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
       {/* Interactive Modal Preview & Form Selector */}
       <div
         id="officialFormsModal"
-        className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-5 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+        className="fixed inset-0 bg-black/60 z-50 p-2.5 sm:p-5 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
         onClick={onClose}
       >
         <div
-          className="bg-white max-w-4xl w-full rounded-2xl p-4 sm:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92vh]"
+          className="modal-card-landscape bg-white max-w-4xl w-full my-auto rounded-2xl p-3.5 sm:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92dvh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Modal Header */}
@@ -565,19 +593,37 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
             <span className="text-[11px] text-gray-500 font-semibold">
               الموجه الطلابي: عبدالهادي بن محمد المحسن
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handleExportOrShareFormPdf}
+                className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
+                title="تصدير ومشاركة ملف PDF مباشرة عبر واتساب على الجوال أو تنزيله"
+              >
+                {isGeneratingPdf ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                ) : (
+                  <Share2 className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {isGeneratingPdf
+                    ? 'جارِ تجهيز PDF...'
+                    : 'تصدير / مشاركة PDF'}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={handlePrintForm}
-                className="bg-[#16a085] hover:bg-[#138d75] text-white text-xs sm:text-sm font-bold py-2.5 px-5 rounded-xl flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer"
+                className="min-h-[40px] bg-[#16a085] hover:bg-[#138d75] text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 <Printer className="w-4 h-4 shrink-0" />
-                <span>طباعة النموذج مباشرة (A4)</span>
+                <span>طباعة (A4)</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="bg-gray-600 hover:bg-gray-700 text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer"
+                className="min-h-[40px] bg-gray-600 hover:bg-gray-700 text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl transition-all cursor-pointer"
               >
                 إغلاق
               </button>

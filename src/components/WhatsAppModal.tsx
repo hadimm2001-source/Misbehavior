@@ -141,11 +141,11 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
   return (
     <div
       id="groupWaModal"
-      className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+      className="fixed inset-0 bg-black/60 z-50 p-2.5 sm:p-4 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white max-w-2xl w-full rounded-2xl p-4 sm:p-6 shadow-2xl border border-emerald-100 max-h-[92vh] overflow-y-auto"
+        className="modal-card-landscape bg-white max-w-2xl w-full my-auto rounded-2xl p-3.5 sm:p-6 shadow-2xl border border-emerald-100 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

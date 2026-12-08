@@ -303,7 +303,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               id="studentClass"
               value={selectedClassNorm}
               onChange={(e) => setSelectedClassNorm(e.target.value)}
-              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
             >
               <option value="" disabled>
                 -- اختر الصف --
@@ -336,7 +336,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 value={selectedStudentName}
                 onChange={(e) => setSelectedStudentName(e.target.value)}
                 disabled={!selectedClassNorm}
-                className="flex-1 w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
+                className="flex-1 w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
               >
                 <option value="" disabled>
                   {selectedClassNorm
@@ -425,7 +425,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 if (searchQuery.trim().length >= 2) setShowSearchResults(true);
               }}
               placeholder="اكتب كلمة من المشكلة (مثال: غياب، تدخين، جوال، شجار، هروب)..."
-              className="w-full max-w-full min-w-0 p-3 pr-10 md:p-3.5 md:pr-11 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
+              className="w-full max-w-full min-w-0 p-3 pr-10 md:p-3.5 md:pr-11 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
             />
             <Search className="w-4 h-4 text-[#16a085] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -471,7 +471,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               id="violationDegree"
               value={selectedDegree}
               onChange={handleDegreeChange}
-              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
             >
               <option value="" disabled>
                 -- اختر الدرجة أولاً --
@@ -494,7 +494,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               value={selectedProblem}
               onChange={(e) => setSelectedProblem(e.target.value)}
               disabled={!selectedDegree}
-              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer disabled:opacity-60"
             >
               <option value="" disabled>
                 {selectedDegree
@@ -631,7 +631,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
             onChange={(e) => setBehaviorDetails(e.target.value)}
             rows={3}
             placeholder="مثال: حدث ذلك أثناء حصة الرياضيات وتم سحب الجهاز منه..."
-            className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all resize-y"
+            className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all resize-y"
           />
         </div>
 

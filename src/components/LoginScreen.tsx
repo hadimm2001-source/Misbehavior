@@ -5,17 +5,13 @@ import {
   Mail,
   KeyRound,
   Eye,
-  EyeOff,
-  Cloud,
-  Settings,
-  CheckCircle2
+  EyeOff
 } from 'lucide-react';
 import {
   auth,
   isFirebaseConfigured,
   signInWithEmailAndPassword,
-  signInAnonymously,
-  saveRuntimeFirebaseConfig
+  signInAnonymously
 } from '../firebase.ts';
 
 export interface AuthSessionProfile {
@@ -29,7 +25,6 @@ interface LoginScreenProps {
   onAuthenticated: (profile: AuthSessionProfile) => void;
 }
 
-// Authorized quick access codes for School Counselor & Vice Principal
 const AUTHORIZED_CODES: Record<
   string,
   { name: string; roleTitle: string }
@@ -85,12 +80,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Optional Cloud Config Panel (helpful if deployed without build-time env vars)
-  const [showCloudSetup, setShowCloudSetup] = useState(false);
-  const [cfgApiKey, setCfgApiKey] = useState('');
-  const [cfgProjectId, setCfgProjectId] = useState('');
-  const [cfgAppId, setCfgAppId] = useState('');
-
   const handleCodeLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -111,7 +100,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         try {
           await signInAnonymously(auth);
         } catch {
-          // Even if anonymous auth isn't enabled in Firebase console, allow authorized staff access
+          // silent fallback
         }
       }
       onAuthenticated({
@@ -143,9 +132,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           password
         );
         onAuthenticated({
-          name:
-            cred.user.displayName ||
-            'عبدالهادي بن محمد المحسن',
+          name: cred.user.displayName || 'عبدالهادي بن محمد المحسن',
           roleTitle: 'التوجيه الطلابي / الإدارة',
           email: cred.user.email || trimmedEmail,
           mode: 'firebase-email'
@@ -153,7 +140,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         return;
       }
 
-      // Fallback when Firebase isn't configured locally
       if (AUTHORIZED_CODES[password]) {
         const matched = AUTHORIZED_CODES[password];
         onAuthenticated({
@@ -165,9 +151,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         return;
       }
 
-      setError(
-        'لم يتم إعداد مفاتيح Firebase Auth بعد؛ يمكنك الدخول عبر تبويب "رمز الدخول الآمن" أو إدخال إعدادات السحابة بالأسفل.'
-      );
+      setError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
     } catch (err) {
       setError(mapAuthError(err));
     } finally {
@@ -175,31 +159,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  const handleSaveCloudConfig = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!cfgApiKey.trim() || !cfgProjectId.trim()) return;
-    const pid = cfgProjectId.trim();
-    saveRuntimeFirebaseConfig({
-      apiKey: cfgApiKey.trim(),
-      projectId: pid,
-      authDomain: `${pid}.firebaseapp.com`,
-      storageBucket: `${pid}.firebasestorage.app`,
-      appId: cfgAppId.trim()
-    });
-    window.location.reload();
-  };
-
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-[#f0fbfc] text-[#2c3e50] flex items-center justify-center p-4 font-['Tajawal']"
+      className="min-h-[100dvh] w-full max-w-full overflow-x-hidden overflow-y-auto bg-[#f0fbfc] text-[#2c3e50] flex items-center justify-center py-6 px-3 sm:p-6 font-['Tajawal']"
     >
-      <div className="w-full max-w-md space-y-4">
-        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-xl border border-emerald-100 border-t-4 border-t-[#16a085]">
+      <div className="w-full max-w-md space-y-4 my-auto">
+        <div className="bg-white rounded-2xl p-5 sm:p-8 shadow-xl border border-emerald-100 border-t-4 border-t-[#16a085]">
           {/* School Branding */}
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#27ae60] to-[#2980b9] text-white flex items-center justify-center mb-3 shadow-md">
-              <ShieldCheck className="w-8 h-8" />
+          <div className="flex flex-col items-center text-center mb-5">
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#27ae60] to-[#2980b9] text-white flex items-center justify-center mb-3 shadow-md">
+              <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <h1 className="text-lg sm:text-xl font-black text-[#16a085]">
               نظام معالجة المشكلات السلوكية
@@ -207,14 +177,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <p className="text-xs sm:text-sm font-bold text-gray-600 mt-1">
               مدرسة الجشة المتوسطة — التوجيه الطلابي
             </p>
-            <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-[#16a085] border border-emerald-200">
-              <Cloud className="w-3.5 h-3.5" />
-              <span>
-                {isFirebaseConfigured
-                  ? 'المزامنة السحابية الفورية (Firestore) مفعّلة'
-                  : 'وضع الحفظ المحلي الآمن (LocalStorage)'}
-              </span>
-            </div>
           </div>
 
           {/* Auth Mode Tabs */}
@@ -225,7 +187,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 setActiveTab('code');
                 setError('');
               }}
-              className={`py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[42px] py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'code'
                   ? 'bg-[#16a085] text-white shadow-xs'
                   : 'text-gray-600 hover:text-[#16a085]'
@@ -241,7 +203,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 setActiveTab('email');
                 setError('');
               }}
-              className={`py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[42px] py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'email'
                   ? 'bg-[#16a085] text-white shadow-xs'
                   : 'text-gray-600 hover:text-[#16a085]'
@@ -273,12 +235,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     value={accessCode}
                     onChange={(e) => setAccessCode(e.target.value)}
                     placeholder="أدخل رمز الدخول الآمن..."
-                    className="w-full pr-10 pl-10 py-3 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-center font-bold"
+                    className="w-full max-w-full min-w-0 pr-10 pl-10 py-3 border border-[#b2ebf2] rounded-xl text-base bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-center font-bold"
                   />
                   <button
                     type="button"
                     onClick={() => setShowSecret((prev) => !prev)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
                   >
                     {showSecret ? (
                       <EyeOff className="w-4 h-4" />
@@ -295,7 +257,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#16a085] hover:bg-[#138d75] text-white py-3.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-98 disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[46px] bg-[#16a085] hover:bg-[#138d75] text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all active:scale-98 disabled:opacity-60 cursor-pointer"
               >
                 {loading ? 'جارِ التحقق والدخول...' : 'دخول آمن للنظام'}
               </button>
@@ -304,7 +266,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-[#27ae60] mb-1.5">
-                  البريد الإلكتروني (Firebase Auth):
+                  البريد الإلكتروني:
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-gray-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -315,7 +277,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="counselor@school.edu.sa"
-                    className="w-full pr-10 pl-3 py-3 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-left"
+                    className="w-full max-w-full min-w-0 pr-10 pl-3 py-3 border border-[#b2ebf2] rounded-xl text-base bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-left"
                   />
                 </div>
               </div>
@@ -333,12 +295,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pr-10 pl-10 py-3 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-left"
+                    className="w-full max-w-full min-w-0 pr-10 pl-10 py-3 border border-[#b2ebf2] rounded-xl text-base bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white text-left"
                   />
                   <button
                     type="button"
                     onClick={() => setShowSecret((prev) => !prev)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
                   >
                     {showSecret ? (
                       <EyeOff className="w-4 h-4" />
@@ -352,66 +314,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#2980b9] hover:bg-[#2471a3] text-white py-3.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-98 disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[46px] bg-[#2980b9] hover:bg-[#2471a3] text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all active:scale-98 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? 'جارِ تسجيل الدخول السحابي...' : 'تسجيل الدخول بالبريد'}
+                {loading ? 'جارِ تسجيل الدخول...' : 'تسجيل الدخول'}
               </button>
             </form>
-          )}
-
-          {/* Optional Runtime Cloud Setup if env vars were not bundled */}
-          {!isFirebaseConfigured && (
-            <div className="mt-4 pt-3 border-t border-gray-100">
-              <button
-                type="button"
-                onClick={() => setShowCloudSetup((p) => !p)}
-                className="text-[11px] text-[#16a085] hover:underline font-bold flex items-center gap-1 mx-auto cursor-pointer"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>إعداد الربط السحابي (Firebase) على هذا المتصفح</span>
-              </button>
-
-              {showCloudSetup && (
-                <form
-                  onSubmit={handleSaveCloudConfig}
-                  className="mt-3 space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs"
-                >
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={cfgApiKey}
-                    onChange={(e) => setCfgApiKey(e.target.value)}
-                    placeholder="Firebase API Key (AIza...)"
-                    className="w-full p-2 border border-gray-300 rounded-lg bg-white text-left font-mono"
-                    required
-                  />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={cfgProjectId}
-                    onChange={(e) => setCfgProjectId(e.target.value)}
-                    placeholder="Project ID (e.g. school-tracker-app-13434)"
-                    className="w-full p-2 border border-gray-300 rounded-lg bg-white text-left font-mono"
-                    required
-                  />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={cfgAppId}
-                    onChange={(e) => setCfgAppId(e.target.value)}
-                    placeholder="App ID (optional)"
-                    className="w-full p-2 border border-gray-300 rounded-lg bg-white text-left font-mono"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full bg-[#27ae60] text-white py-2 rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>حفظ وتفعيل المزامنة السحابية</span>
-                  </button>
-                </form>
-              )}
-            </div>
           )}
         </div>
 

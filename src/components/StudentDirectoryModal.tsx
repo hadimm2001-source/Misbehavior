@@ -80,11 +80,11 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-5 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+      className="fixed inset-0 bg-black/60 z-50 p-2.5 sm:p-5 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white max-w-3xl w-full rounded-2xl p-4 sm:p-5 md:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[90vh]"
+        className="modal-card-landscape bg-white max-w-3xl w-full my-auto rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

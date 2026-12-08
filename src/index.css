@@ -2,7 +2,8 @@
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
     font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       Oxygen, Ubuntu, Cantarell, sans-serif;
     overflow-x: hidden;
@@ -24,10 +25,12 @@
   --pdf-color: #e74c3c;
 }
 
-/* Mobile & iOS Safari fixes: prevent auto-zoom & prevent date/select horizontal overflow */
+/* Mobile & iOS Safari fixes (Portrait AND Landscape): prevent auto-zoom & horizontal overflow */
 input[type="date"],
 input[type="text"],
 input[type="tel"],
+input[type="email"],
+input[type="password"],
 select,
 textarea {
   width: 100%;
@@ -40,14 +43,23 @@ input[type="date"] {
   display: block;
   -webkit-appearance: none;
   appearance: none;
-  min-height: 42px;
+  min-height: 44px;
 }
 
-@media (max-width: 767px) {
+/* Prevent iOS Safari zoom in BOTH Portrait (320-430px) and Landscape (up to 932px on Pro Max) */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   input,
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* Landscape short-viewport adaptation for modals */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal-card-landscape {
+    max-height: 94dvh !important;
+    padding: 12px 16px !important;
   }
 }
 
@@ -91,7 +103,7 @@ input[type="date"] {
     display: inline !important;
   }
 
-  /* Default Print Mode: Active Incident Report (ReportView.tsx) */
+  /* Default Print Mode: Active Incident / Semester Report (ReportView.tsx) */
   body:not(.print-mode-student-profile):not(.print-mode-official-form) #student-profile-print-sheet,
   body:not(.print-mode-student-profile):not(.print-mode-official-form) #official-form-print-sheet {
     display: none !important;

@@ -12,10 +12,13 @@ import {
   Eye,
   FileSignature,
   MailCheck,
-  Users
+  Users,
+  Share2,
+  Loader2
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { formatPhoneDisplay, openWhatsAppChat } from '../utils/phoneUtils.ts';
+import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
 import { extractBaseProblem, getSuggestedNextProcedure } from './ProceduresModal.tsx';
 import { OfficialFormType } from './OfficialFormsModal.tsx';
 
@@ -43,6 +46,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   onOpenOfficialForm
 }) => {
   const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
 
   useEffect(() => {
     const cleanupPrintClass = () => {
@@ -119,6 +123,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   const todayStr = new Date().toLocaleDateString('ar-SA');
 
   const handlePrintCaseReport = () => {
+    document.body.classList.remove('print-mode-official-form');
     document.body.classList.add('print-mode-student-profile');
     setTimeout(() => {
       window.print();
@@ -126,6 +131,25 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
         document.body.classList.remove('print-mode-student-profile');
       }, 500);
     }, 60);
+  };
+
+  const handleExportOrShareCasePdf = async () => {
+    const el = document.getElementById('student-profile-print-sheet');
+    if (!el || isGeneratingPdf) return;
+
+    setIsGeneratingPdf(true);
+    try {
+      const cleanStdName = studentInfo.name.replace(/\s+/g, '_');
+      await exportOrShareElementAsPdf({
+        element: el,
+        fileName: `تقرير_حالة_طالب_${cleanStdName}.pdf`,
+        title: `تقرير حالة طالب — ${studentInfo.name}`
+      });
+    } catch {
+      handlePrintCaseReport();
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   const handleWhatsAppGuardian = () => {
@@ -145,11 +169,11 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       {/* Screen Modal */}
       <div
         id="studentProfileModal"
-        className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-5 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+        className="fixed inset-0 bg-black/60 z-50 p-2.5 sm:p-5 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
         onClick={onClose}
       >
         <div
-          className="bg-white max-w-4xl w-full rounded-2xl p-4 sm:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92vh]"
+          className="modal-card-landscape bg-white max-w-4xl w-full my-auto rounded-2xl p-3.5 sm:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92dvh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Modal Header */}
@@ -211,18 +235,37 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  disabled={isGeneratingPdf}
+                  onClick={handleExportOrShareCasePdf}
+                  className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
+                  title="تصدير ومشاركة تقرير حالة الطالب PDF عبر واتساب على الجوال أو تنزيله"
+                >
+                  {isGeneratingPdf ? (
+                    <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                  ) : (
+                    <Share2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {isGeneratingPdf
+                      ? 'جارِ تجهيز PDF...'
+                      : 'تصدير / مشاركة PDF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handlePrintCaseReport}
-                  className="bg-[#16a085] hover:bg-[#138d75] text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+                  className="min-h-[40px] bg-[#16a085] hover:bg-[#138d75] text-white text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                   title="طباعة تقرير حالة طالب رسمي بمقاس A4"
                 >
                   <Printer className="w-4 h-4 shrink-0" />
-                  <span>طباعة تقرير حالة طالب (A4)</span>
+                  <span>طباعة (A4)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleWhatsAppGuardian}
-                  className="bg-[#25d366] hover:bg-[#128c7e] text-white text-xs sm:text-sm font-bold py-2.5 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+                  className="min-h-[40px] bg-[#25d366] hover:bg-[#128c7e] text-white text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
                   <span>تواصل واتساب</span>

@@ -63,11 +63,11 @@ export const ProceduresModal: React.FC<ProceduresModalProps> = ({
   return (
     <div
       id="procsModal"
-      className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-4 flex items-center justify-center backdrop-blur-xs no-print"
+      className="fixed inset-0 bg-black/60 z-50 p-2.5 sm:p-4 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white max-w-xl w-full rounded-2xl p-5 md:p-6 shadow-2xl border border-emerald-100 max-h-[88vh] overflow-y-auto"
+        className="modal-card-landscape bg-white max-w-xl w-full my-auto rounded-2xl p-4 sm:p-6 shadow-2xl border border-emerald-100 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center border-b border-emerald-200 pb-3 mb-4">

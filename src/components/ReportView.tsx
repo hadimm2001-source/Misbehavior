@@ -11,10 +11,13 @@ import {
   PieChart,
   Eye,
   EyeOff,
-  X
+  X,
+  Share2,
+  Loader2
 } from 'lucide-react';
 import { ArchiveRecord, SelectedStudent } from '../types.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
+import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
 import { extractBaseProblem } from './ProceduresModal.tsx';
 
 interface ReportViewProps {
@@ -80,6 +83,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   );
   const [includeChartsInReport, setIncludeChartsInReport] =
     useState<boolean>(true);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
 
   useEffect(() => {
     setCheckedProcs((procedures || []).map(() => true));
@@ -207,6 +211,33 @@ export const ReportView: React.FC<ReportViewProps> = ({
     document.body.classList.remove('print-mode-student-profile');
     document.body.classList.remove('print-mode-official-form');
     window.print();
+  };
+
+  // Generate real A4 RTL PDF & open native Mobile Share Sheet (WhatsApp/Files) or download on desktop
+  const handleExportOrSharePDF = async () => {
+    const el = document.getElementById('report-container');
+    if (!el || isGeneratingPdf) return;
+
+    setIsGeneratingPdf(true);
+    try {
+      const baseTitle = isSemesterSummaryOnly
+        ? 'التقرير_الإحصائي_الفصلي_مدرسة_الجشة'
+        : students.length > 1
+        ? 'تقرير_سلوكي_جماعي_مدرسة_الجشة'
+        : `تقرير_سلوكي_${(students[0]?.name || 'طالب').replace(/\s+/g, '_')}`;
+
+      await exportOrShareElementAsPdf({
+        element: el,
+        fileName: `${baseTitle}.pdf`,
+        title: isSemesterSummaryOnly
+          ? 'التقرير الإحصائي الفصلي — مدرسة الجشة المتوسطة'
+          : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`
+      });
+    } catch {
+      handleDirectPrint();
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   const handleExportWord = () => {
@@ -813,12 +844,22 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
         <button
           id="btnExportPDF"
-          onClick={handleDirectPrint}
-          className="flex-1 min-w-[160px] bg-[#e74c3c] hover:bg-[#c0392b] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
-          title="طباعة أو حفظ التقرير مع الرسوم البيانية كملف PDF بمقاس A4"
+          type="button"
+          disabled={isGeneratingPdf}
+          onClick={handleExportOrSharePDF}
+          className="flex-1 min-w-[175px] bg-[#e74c3c] hover:bg-[#c0392b] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
+          title="توليد ملف PDF رسمي ومشاركته مباشرة عبر واتساب على الجوال أو تنزيله"
         >
-          <FileText className="w-5 h-5 shrink-0" />
-          <span>طباعة / حفظ PDF (A4)</span>
+          {isGeneratingPdf ? (
+            <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
+          ) : (
+            <Share2 className="w-5 h-5 shrink-0" />
+          )}
+          <span>
+            {isGeneratingPdf
+              ? 'جارِ تجهيز PDF...'
+              : 'تصدير / مشاركة PDF'}
+          </span>
         </button>
 
         {!isSemesterSummaryOnly && (

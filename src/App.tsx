@@ -103,7 +103,7 @@ export default function App() {
     []
   );
 
-  // Manually added custom students state persisted in localStorage
+  // Manually added custom students state persisted locally
   const [customStudents, setCustomStudents] = useState<Student[]>(() => {
     try {
       const saved = localStorage.getItem('custom_students_v1');
@@ -162,13 +162,8 @@ export default function App() {
     }
   );
 
-  // Cloud sync state
-  const [cloudConnected, setCloudConnected] = useState<boolean>(false);
-  const [cloudRecordIds, setCloudRecordIds] = useState<Set<string>>(
-    () => new Set()
-  );
-  const [isUploadingCloud, setIsUploadingCloud] = useState<boolean>(false);
   const deletedIdsRef = useRef<Set<string>>(new Set());
+  const autoUploadedIdsRef = useRef<Set<string>>(new Set());
 
   // Current Generated Report State (or Semester Summary Report)
   const [currentReport, setCurrentReport] = useState<{
@@ -194,7 +189,7 @@ export default function App() {
   const [activeProcedureRecord, setActiveProcedureRecord] =
     useState<ArchiveRecord | null>(null);
 
-  // Smart WhatsApp Modal State (works from both ReportView and ArchiveTable)
+  // Smart WhatsApp Modal State
   const [whatsAppState, setWhatsAppState] = useState<{
     isOpen: boolean;
     students: SelectedStudent[];
@@ -235,9 +230,7 @@ export default function App() {
     formType: 'pledge'
   });
 
-  const isSynced = true;
-
-  // Automatic localStorage backup on every archive update
+  // Continuous automatic local persistence
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -249,10 +242,9 @@ export default function App() {
     }
   }, [behaviorArchive]);
 
-  // Real-time Firestore Subscription (onSnapshot) on independent 'misbehavior_records'
+  // Silent Background Real-time Sync & Automatic Migration of Old Local Records
   useEffect(() => {
     if (!authSession || !isFirebaseConfigured) {
-      setCloudConnected(false);
       return undefined;
     }
 
@@ -260,61 +252,81 @@ export default function App() {
     let unsubStudents: (() => void) | undefined;
     let cancelled = false;
 
-    const startSubscriptions = async () => {
+    const startSilentSync = async () => {
       if (auth && !auth.currentUser) {
         try {
           await signInAnonymously(auth);
         } catch {
-          // proceed even if anonymous auth is disabled
+          // silent fallback
         }
       }
       if (cancelled) return;
 
-      unsubRecords = subscribeMisbehaviorRecords(
-        (cloudRecords) => {
-          setCloudConnected(true);
-          const incomingIds = new Set(cloudRecords.map((r) => r.id));
-          setCloudRecordIds(incomingIds);
+      unsubRecords = subscribeMisbehaviorRecords((cloudRecords) => {
+        const incomingIds = new Set(cloudRecords.map((r) => r.id));
 
-          // Non-destructive merge: keep any unsynced local records safe alongside cloud records
-          setBehaviorArchive((prevLocal) => {
-            const mergedMap = new Map<string, ArchiveRecord>();
-            cloudRecords.forEach((rec) => {
-              if (!deletedIdsRef.current.has(rec.id)) {
-                mergedMap.set(rec.id, rec);
-              }
-            });
-            prevLocal.forEach((localRec) => {
-              if (
-                !mergedMap.has(localRec.id) &&
-                !deletedIdsRef.current.has(localRec.id)
-              ) {
-                mergedMap.set(localRec.id, localRec);
-              }
-            });
-            return normalizeArchiveCounts(Array.from(mergedMap.values()));
+        setBehaviorArchive((prevLocal) => {
+          const mergedMap = new Map<string, ArchiveRecord>();
+          const unsyncedToUpload: ArchiveRecord[] = [];
+
+          cloudRecords.forEach((rec) => {
+            if (!deletedIdsRef.current.has(rec.id)) {
+              mergedMap.set(rec.id, rec);
+            }
           });
-        },
-        () => {
-          setCloudConnected(false);
-        }
-      );
+
+          prevLocal.forEach((localRec) => {
+            if (
+              !mergedMap.has(localRec.id) &&
+              !deletedIdsRef.current.has(localRec.id)
+            ) {
+              mergedMap.set(localRec.id, localRec);
+              if (!autoUploadedIdsRef.current.has(localRec.id)) {
+                autoUploadedIdsRef.current.add(localRec.id);
+                unsyncedToUpload.push(localRec);
+              }
+            }
+          });
+
+          // Automatically push any older local-only records silently in the background
+          if (unsyncedToUpload.length > 0) {
+            uploadRecordsToFirestore(unsyncedToUpload).catch(() => {
+              unsyncedToUpload.forEach((r) =>
+                autoUploadedIdsRef.current.delete(r.id)
+              );
+            });
+          }
+
+          // Mark already-synced IDs
+          incomingIds.forEach((id) => autoUploadedIdsRef.current.add(id));
+
+          return normalizeArchiveCounts(Array.from(mergedMap.values()));
+        });
+      });
 
       unsubStudents = subscribeCustomStudents((cloudStudents) => {
-        if (cloudStudents.length === 0) return;
-        setCustomStudents((prev) => {
+        const cloudNames = new Set(cloudStudents.map((s) => s.name.trim()));
+        setCustomStudents((prevLocal) => {
+          // Silently upload any local custom students missing remotely
+          prevLocal.forEach((localStd) => {
+            if (!cloudNames.has(localStd.name.trim())) {
+              saveCustomStudentToFirestore(localStd).catch(() => undefined);
+            }
+          });
+
+          if (cloudStudents.length === 0) return prevLocal;
           const existingNames = new Set(
-            [...baseStudents, ...prev].map((s) => s.name.trim())
+            [...baseStudents, ...prevLocal].map((s) => s.name.trim())
           );
           const additions = cloudStudents.filter(
             (s) => !existingNames.has(s.name.trim())
           );
-          return additions.length > 0 ? [...prev, ...additions] : prev;
+          return additions.length > 0 ? [...prevLocal, ...additions] : prevLocal;
         });
       });
     };
 
-    startSubscriptions();
+    startSilentSync();
 
     return () => {
       cancelled = true;
@@ -322,73 +334,6 @@ export default function App() {
       unsubStudents?.();
     };
   }, [authSession, baseStudents]);
-
-  // Count how many local records haven't been synced to cloud yet
-  const unsyncedLocalCount = useMemo(() => {
-    if (!cloudConnected) return behaviorArchive.length;
-    return behaviorArchive.filter((r) => !cloudRecordIds.has(r.id)).length;
-  }, [behaviorArchive, cloudRecordIds, cloudConnected]);
-
-  // 1-Click Migrate / Upload Local Records to Cloud Firestore
-  const handleUploadLocalToCloud = async () => {
-    if (!isFirebaseConfigured) {
-      setAlertModal({
-        isOpen: true,
-        message:
-          '⚠️ لم يتم إعداد مفاتيح مشروع Firebase في هذا المتصفح بعد. سجلاتك محفوظة بأمان تام في التخزين المحلي (LocalStorage) ويمكنك تصديرها كنسخة JSON.',
-        type: 'warning'
-      });
-      return;
-    }
-
-    if (behaviorArchive.length === 0 && customStudents.length === 0) {
-      setAlertModal({
-        isOpen: true,
-        message: 'لا توجد سجلات محلية حالياً لرفعها إلى السحابة.',
-        type: 'info'
-      });
-      return;
-    }
-
-    setIsUploadingCloud(true);
-    try {
-      if (auth && !auth.currentUser) {
-        try {
-          await signInAnonymously(auth);
-        } catch {
-          // ignore
-        }
-      }
-
-      const uploadedCount = await uploadRecordsToFirestore(behaviorArchive);
-      for (const std of customStudents) {
-        await saveCustomStudentToFirestore(std);
-      }
-
-      setCloudConnected(true);
-      setAlertModal({
-        isOpen: true,
-        message: `☁️✅ تم رفع ومزامنة <b>(${uploadedCount})</b> سجل مخالفة${
-          customStudents.length > 0
-            ? ` و <b>(${customStudents.length})</b> طلاب مضافين`
-            : ''
-        } إلى سحابة Firestore (<b>misbehavior_records</b>) بنجاح دون فقدان أي سجل!`,
-        type: 'success'
-      });
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      setAlertModal({
-        isOpen: true,
-        message:
-          code === 'permission-denied'
-            ? '⚠️ تعذر الكتابة في Firestore بسبب صلاحيات القواعد (Security Rules). يرجى إضافة صلاحية المجموعة المستقلة <b>misbehavior_records</b> في لوحة Firebase (موجودة في ملف firestore.rules). بياناتك المحلية محفوظة بالكامل.'
-            : '⚠️ تعذر الاتصال بالسحابة حالياً. جميع سجلاتك محفوظة بأمان في الذاكرة المحلية ويمكنك إعادة المحاولة لاحقاً.',
-        type: 'warning'
-      });
-    } finally {
-      setIsUploadingCloud(false);
-    }
-  };
 
   // Handlers for Group Selection
   const handleAddStudent = (name: string, cls: string, phone?: string) => {
@@ -556,7 +501,7 @@ export default function App() {
     }, 100);
   };
 
-  // Save current report to archive (LocalStorage + Firestore real-time)
+  // Save current report to archive (silently synced in background)
   const handleSaveToArchive = () => {
     if (!currentReport || currentReport.isSemesterSummaryOnly) return;
 
@@ -569,8 +514,13 @@ export default function App() {
           (r) => r.name.trim() === student.name.trim()
         ).length;
 
+        const recId = `${timestamp + idx}-${Math.random()
+          .toString(36)
+          .substring(2, 7)}`;
+        autoUploadedIdsRef.current.add(recId);
+
         return {
-          id: `${timestamp + idx}-${Math.random().toString(36).substring(2, 7)}`,
+          id: recId,
           date: todayStr,
           timestamp: timestamp + idx,
           name: student.name,
@@ -589,19 +539,19 @@ export default function App() {
     );
     setCurrentReport((prev) => (prev ? { ...prev, isSaved: true } : null));
 
-    // Sync immediately to Firestore in background
-    uploadRecordsToFirestore(newRecords).catch(() => undefined);
+    uploadRecordsToFirestore(newRecords).catch(() => {
+      newRecords.forEach((r) => autoUploadedIdsRef.current.delete(r.id));
+    });
 
     setAlertModal({
       isOpen: true,
-      message: cloudConnected
-        ? '✅☁️ تم اعتماد المشكلة وحفظها فوراً في الأرشيف المحلي ومزامنتها سحابياً عبر جميع الأجهزة!'
-        : '✅ تم اعتماد المشكلة وحفظها بنجاح في سجلات جميع الطلاب المحددين بالأرشيف!',
+      message:
+        '✅ تم اعتماد المشكلة وحفظها بنجاح في سجلات جميع الطلاب المحددين بالأرشيف!',
       type: 'success'
     });
   };
 
-  // Delete record from archive (Local + Firestore)
+  // Delete record from archive
   const handleDeleteRecord = (id: string) => {
     deletedIdsRef.current.add(id);
     setBehaviorArchive((prev) =>
@@ -610,7 +560,7 @@ export default function App() {
     deleteRecordFromFirestore(id).catch(() => undefined);
   };
 
-  // Export full JSON backup (Archive + Custom Students)
+  // Export full JSON backup
   const handleExportBackup = () => {
     const backupPayload = {
       version: 1,
@@ -704,7 +654,7 @@ export default function App() {
           }));
 
         let addedRecordsCount = 0;
-        const newlyAddedForCloud: ArchiveRecord[] = [];
+        const newlyAddedRecords: ArchiveRecord[] = [];
 
         setBehaviorArchive((prev) => {
           const existingMap = new Map<string, ArchiveRecord>();
@@ -723,15 +673,16 @@ export default function App() {
               existingMap.set(rec.id, rec);
               signatureSet.add(sig);
               addedRecordsCount += 1;
-              newlyAddedForCloud.push(rec);
+              autoUploadedIdsRef.current.add(rec.id);
+              newlyAddedRecords.push(rec);
             }
           });
 
           return normalizeArchiveCounts(Array.from(existingMap.values()));
         });
 
-        if (newlyAddedForCloud.length > 0) {
-          uploadRecordsToFirestore(newlyAddedForCloud).catch(() => undefined);
+        if (newlyAddedRecords.length > 0) {
+          uploadRecordsToFirestore(newlyAddedRecords).catch(() => undefined);
         }
 
         let addedStudentsCount = 0;
@@ -845,16 +796,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f0fbfc] text-[#2c3e50] p-3 sm:p-4 md:p-6 font-['Tajawal'] max-w-full overflow-x-hidden flex flex-col">
-      <div className="max-w-5xl w-full mx-auto flex-1">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#f0fbfc] text-[#2c3e50] p-2.5 sm:p-4 md:p-6 font-['Tajawal'] flex flex-col">
+      <div className="max-w-5xl w-full mx-auto flex-1 min-w-0">
         {/* Header */}
         <Header
-          isSynced={isSynced}
-          cloudConnected={cloudConnected}
-          isUploadingCloud={isUploadingCloud}
-          unsyncedCount={unsyncedLocalCount}
+          isActive={true}
           currentUser={authSession}
-          onUploadLocalToCloud={handleUploadLocalToCloud}
           onLogout={handleLogout}
         />
 
@@ -902,7 +849,6 @@ export default function App() {
           onOpenOfficialForm={handleOpenOfficialForm}
           onOpenSmartWhatsAppForRecord={handleOpenWhatsAppFromArchive}
           onOpenSemesterReport={handleOpenSemesterReport}
-          onUploadLocalToCloud={handleUploadLocalToCloud}
           onExportBackup={handleExportBackup}
           onRestoreBackup={handleRestoreBackup}
         />

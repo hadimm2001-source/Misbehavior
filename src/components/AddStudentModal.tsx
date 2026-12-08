@@ -86,11 +86,11 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
   return (
     <div
       id="addStudentModal"
-      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+      className="fixed inset-0 bg-black/60 z-50 p-3 sm:p-4 overflow-y-auto flex items-start sm:items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl border border-emerald-100 max-h-[90vh] overflow-y-auto"
+        className="modal-card-landscape bg-white max-w-lg w-full my-auto rounded-2xl p-4 sm:p-6 shadow-2xl border border-emerald-100 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -124,7 +124,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="مثال: خالد محمد بن عبدالعزيز السعيد"
-              className="w-full p-3 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
+              className="w-full max-w-full min-w-0 p-3 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
               required
             />
           </div>
@@ -151,7 +151,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
                 value={customClass}
                 onChange={(e) => setCustomClass(e.target.value)}
                 placeholder="اكتب اسم الصف (مثال: الثالث المتوسط د)"
-                className="w-full p-3 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                className="w-full max-w-full min-w-0 p-3 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
                 required
               />
             ) : (
@@ -159,7 +159,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
                 id="newStudentClassSelect"
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
-                className="w-full p-3 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
+                className="w-full max-w-full min-w-0 p-3 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
                 required
               >
                 <option value="" disabled>
@@ -187,7 +187,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="05xxxxxxxx أو 9665xxxxxxxx"
                 dir="ltr"
-                className="w-full p-3 pl-10 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all text-left font-mono"
+                className="w-full max-w-full min-w-0 p-3 pl-10 border border-[#b2ebf2] rounded-xl text-base lg:text-sm bg-gray-50 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all text-left font-mono"
               />
               <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
