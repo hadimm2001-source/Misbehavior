@@ -2,15 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
   FileCheck,
-  FileText,
   FileCode,
   Send,
   Printer,
   Phone,
   BarChart3,
   PieChart,
-  Eye,
-  EyeOff,
   X,
   Share2,
   Loader2
@@ -85,8 +82,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
   const [checkedProcs, setCheckedProcs] = useState<boolean[]>(() =>
     (procedures || []).map(() => true)
   );
-  const [includeChartsInReport, setIncludeChartsInReport] =
-    useState<boolean>(true);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
 
   useEffect(() => {
@@ -106,28 +101,16 @@ export const ReportView: React.FC<ReportViewProps> = ({
     ' ، '
   );
 
-  // Aggregate dataset for Semester / Report Charts (archive + unsaved current incident if applicable)
+  // Semester analytics (only displayed when isSemesterSummaryOnly === true)
   const analytics = useMemo(() => {
-    const combined: Array<{ cls: string; degree: string; problem: string }> =
-      archive.map((r) => ({
-        cls: r.cls,
-        degree: r.degree,
-        problem: r.problem
-      }));
-
-    if (!isSaved && !isSemesterSummaryOnly && students.length > 0 && problem) {
-      students.forEach((s) => {
-        combined.push({
-          cls: s.cls,
-          degree,
-          problem
-        });
-      });
-    }
+    const combined = archive.map((r) => ({
+      cls: r.cls,
+      degree: r.degree,
+      problem: r.problem
+    }));
 
     const total = combined.length;
 
-    // A) Grade distribution: أول متوسط، ثاني متوسط، ثالث متوسط
     const gradeCounts: Record<'أول متوسط' | 'ثاني متوسط' | 'ثالث متوسط', number> =
       {
         'أول متوسط': 0,
@@ -135,21 +118,19 @@ export const ReportView: React.FC<ReportViewProps> = ({
         'ثالث متوسط': 0
       };
 
-    // B-1) Degree distribution
     const degreeCounts = new Map<string, number>();
     DEGREE_META.forEach((d) => degreeCounts.set(d.key, 0));
 
-    // B-2) Top 5 repeated violations
     const problemCounts = new Map<string, number>();
 
     combined.forEach((item) => {
       const g = classifyGradeLevel(item.cls);
-      if (g) {
-        gradeCounts[g] += 1;
-      }
+      if (g) gradeCounts[g] += 1;
 
       const matchedDeg = DEGREE_META.find(
-        (d) => item.degree === d.key || (item.degree && item.degree.includes(d.label))
+        (d) =>
+          item.degree === d.key ||
+          (item.degree && item.degree.includes(d.label))
       );
       if (matchedDeg) {
         degreeCounts.set(
@@ -166,7 +147,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
     const grades = (
       [
-        { label: 'أول متوسط', color: '#16a085' },
+        { label: 'أول متوسط', color: '#008c95' },
         { label: 'ثاني متوسط', color: '#27ae60' },
         { label: 'ثالث متوسط', color: '#2980b9' }
       ] as const
@@ -203,14 +184,14 @@ export const ReportView: React.FC<ReportViewProps> = ({
       topViolations,
       maxTopCount
     };
-  }, [archive, isSaved, isSemesterSummaryOnly, students, degree, problem]);
+  }, [archive]);
 
   const handleSendSingleWhatsApp = (student: SelectedStudent) => {
     const selectedProcs = procedures.filter((_, idx) => checkedProcs[idx]);
     onOpenWhatsApp(selectedProcs, [student]);
   };
 
-  // Direct page-level A4 RTL print via #print-area (works on iPhone Safari & Desktop)
+  // Direct page-level A4 RTL print via #print-area
   const handleDirectPrint = () => {
     const html = buildMainReportHtml({
       students,
@@ -219,13 +200,12 @@ export const ReportView: React.FC<ReportViewProps> = ({
       procedures,
       checkedProcs,
       isSemesterSummaryOnly,
-      includeCharts: includeChartsInReport,
       analytics
     });
     printHtmlDocument(html);
   };
 
-  // Generate clean HEX-only A4 RTL PDF (zero oklch) & open "ملف PDF جاهز" modal
+  // Generate Single-Page Fit A4 RTL PDF (strictly 794px, pure HEX)
   const handleExportOrSharePDF = async () => {
     if (isGeneratingPdf) return;
 
@@ -245,7 +225,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
         procedures,
         checkedProcs,
         isSemesterSummaryOnly,
-        includeCharts: includeChartsInReport,
         analytics
       });
 
@@ -257,7 +236,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`
       });
     } catch {
-      // Error toast is already displayed by generatePdfFromCleanHtml
+      // Error toast already displayed by generatePdfFromCleanHtml
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {
@@ -406,55 +385,33 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
       )}
 
-      {/* Quick Control Bar above Printable Sheet */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 no-print">
-        {!isSemesterSummaryOnly ? (
-          <button
-            type="button"
-            onClick={() => setIncludeChartsInReport((p) => !p)}
-            className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
-              includeChartsInReport
-                ? 'bg-emerald-50 text-[#16a085] border-emerald-300'
-                : 'bg-gray-100 text-gray-600 border-gray-200'
-            }`}
-          >
-            {includeChartsInReport ? (
-              <Eye className="w-3.5 h-3.5" />
-            ) : (
-              <EyeOff className="w-3.5 h-3.5" />
-            )}
-            <span>
-              {includeChartsInReport
-                ? 'الإحصائيات والرسوم البيانية الفصلية مدمجة أعلى التقرير (جاهز لمدير المدرسة)'
-                : 'إظهار الرسوم البيانية الفصلية أعلى التقرير'}
-            </span>
-          </button>
-        ) : (
+      {/* Top Bar */}
+      {onCloseReport && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 no-print">
           <span className="text-xs font-extrabold text-[#16a085] bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
-            📊 وضع التقرير الإحصائي الفصلي المعتمد لمدير المدرسة (A4)
+            {isSemesterSummaryOnly
+              ? '📊 التقرير الإحصائي الفصلي المصور لمدير المدرسة (صفحة A4)'
+              : '📄 معاينة التقرير السلوكي الرسمي (صفحة A4 واحدة)'}
           </span>
-        )}
-
-        {onCloseReport && (
           <button
             type="button"
             onClick={onCloseReport}
             className="text-xs text-gray-500 hover:text-red-600 bg-white border border-gray-200 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
-            <span>إغلاق معاينة التقرير</span>
+            <span>إغلاق المعاينة</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Official Report Card Document (A4 RTL Print Ready) */}
+      {/* Official Report Card Document */}
       <div
         id="report-container"
         dir="rtl"
-        className="bg-white p-4 sm:p-6 md:p-9 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative font-['Tajawal']"
+        className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative font-['Tajawal']"
       >
-        {/* Document Header */}
-        <div className="report-print-header flex flex-col sm:flex-row justify-between items-center border-b-2 border-[#16a085] pb-4 mb-5 gap-3">
+        {/* 3-Column Balanced Document Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-center border-b-2 border-[#16a085] pb-4 mb-5 gap-3">
           <div className="text-center sm:text-right leading-snug font-bold text-xs md:text-sm text-gray-700">
             المملكة العربية السعودية — وزارة التعليم
             <br />
@@ -467,31 +424,39 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <h3 className="text-base md:text-xl font-black text-[#16a085]">
               {isSemesterSummaryOnly
                 ? 'التقرير الإحصائي الفصلي للمشكلات السلوكية'
-                : 'تقرير معالجة مشكلة سلوكية والمؤشرات الإحصائية'}
+                : 'تقرير معالجة مشكلة سلوكية'}
             </h3>
             <span className="text-xs text-gray-500 font-semibold">
-              مرفوع لمدير المدرسة وفق قواعد السلوك والمواظبة المعتمدة
+              {isSemesterSummaryOnly
+                ? 'مرفوع لمدير المدرسة وفق قواعد السلوك والمواظبة المعتمدة'
+                : 'وفق قواعد السلوك والمواظبة المعتمدة'}
             </span>
           </div>
 
           <div className="text-center sm:text-left text-xs text-gray-600 font-bold leading-relaxed">
-            <div>التاريخ: {todayStr}</div>
-            <div>إجمالي المرصود: ({analytics.total})</div>
+            <div>
+              التاريخ: <span dir="ltr">{todayStr}</span>
+            </div>
+            {isSemesterSummaryOnly && (
+              <div>
+                إجمالي المرصود: <span dir="ltr">({analytics.total})</span>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* SVG/CSS Vector Charts Integrated at Top of Printed A4 Report */}
-        {(includeChartsInReport || isSemesterSummaryOnly) && (
+        {/* Semester Charts ONLY when isSemesterSummaryOnly === true (HTML/CSS RTL bars) */}
+        {isSemesterSummaryOnly && (
           <div
-            id="report-svg-analytics"
+            id="report-semester-analytics"
             className="mb-6 border border-[#b2ebf2] rounded-2xl p-3.5 sm:p-4 bg-[#f8fdfe]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#b2ebf2]/80 pb-2 mb-3">
               <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black text-[#16a085]">
                 <BarChart3 className="w-4 h-4 shrink-0" />
                 <span>
-                  المؤشرات والرسوم البيانية الفصلية للمخالفات السلوكية (إجمالي:{' '}
-                  {analytics.total})
+                  المؤشرات والرسوم البيانية الفصلية للمخالفات السلوكية — الإجمالي:{' '}
+                  <span dir="ltr">({analytics.total})</span>
                 </span>
               </div>
               <span className="text-[11px] text-gray-500 font-bold">
@@ -500,110 +465,75 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Chart A: Distribution by Grade Level (أول / ثاني / ثالث متوسط) */}
-              <div className="bg-white border border-gray-200 rounded-xl p-3">
-                <h5 className="text-xs font-extrabold text-[#16a085] mb-2.5 flex items-center gap-1.5">
+              {/* Grade Distribution */}
+              <div className="bg-white border border-gray-200 rounded-xl p-3.5">
+                <h5 className="text-xs font-extrabold text-[#16a085] mb-3 flex items-center gap-1.5">
                   <PieChart className="w-3.5 h-3.5 shrink-0" />
                   <span>أ) توزيع المخالفات حسب الصفوف الدراسية:</span>
                 </h5>
                 <div className="space-y-2.5">
-                  {analytics.grades.map((g) => {
-                    const barW = Math.max(
-                      g.count > 0 ? 8 : 0,
-                      Math.round((g.pct / 100) * 220)
-                    );
-                    return (
-                      <div key={g.label} className="text-xs">
-                        <div className="flex justify-between items-center mb-1 font-bold">
-                          <span className="text-gray-800">{g.label}</span>
-                          <span className="text-gray-600">
-                            {g.count} مخالفة ({g.pct}%)
-                          </span>
-                        </div>
-                        <svg
-                          viewBox="0 0 220 12"
-                          className="w-full h-3 block"
-                          preserveAspectRatio="none"
-                          aria-label={g.label}
-                        >
-                          <rect
-                            x="0"
-                            y="1"
-                            width="220"
-                            height="10"
-                            rx="5"
-                            fill="#e2e8f0"
-                          />
-                          {barW > 0 && (
-                            <rect
-                              x={220 - barW}
-                              y="1"
-                              width={barW}
-                              height="10"
-                              rx="5"
-                              fill={g.color}
-                            />
-                          )}
-                        </svg>
+                  {analytics.grades.map((g) => (
+                    <div key={g.label} className="text-xs">
+                      <div className="flex justify-between items-center mb-1 font-bold">
+                        <span className="text-gray-800">{g.label}</span>
+                        <span className="text-gray-600">
+                          <span dir="ltr">{g.count}</span> مخالفة{' '}
+                          <span dir="ltr">({g.pct}%)</span>
+                        </span>
                       </div>
-                    );
-                  })}
+                      <div
+                        dir="rtl"
+                        className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"
+                      >
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${g.count > 0 ? Math.max(4, g.pct) : 0}%`,
+                            backgroundColor: g.color
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Degree Distribution inside Left/Right column */}
-                <h5 className="text-xs font-extrabold text-[#16a085] mt-4 mb-2 pt-2.5 border-t border-dashed border-gray-200">
+                {/* Degree Distribution */}
+                <h5 className="text-xs font-extrabold text-[#16a085] mt-4 mb-2.5 pt-3 border-t border-dashed border-gray-200">
                   ب) توزيع المخالفات حسب الدرجة (الأولى — السادسة):
                 </h5>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                  {analytics.degrees.map((d) => {
-                    const barW = Math.max(
-                      d.count > 0 ? 8 : 0,
-                      Math.round((d.pct / 100) * 140)
-                    );
-                    return (
-                      <div key={d.key} className="text-[11px]">
-                        <div className="flex justify-between items-center mb-0.5 font-bold">
-                          <span className="text-gray-700">
-                            الدرجة {d.label}
-                          </span>
-                          <span style={{ color: d.color }}>
-                            {d.count} ({d.pct}%)
-                          </span>
-                        </div>
-                        <svg
-                          viewBox="0 0 140 8"
-                          className="w-full h-2 block"
-                          preserveAspectRatio="none"
-                        >
-                          <rect
-                            x="0"
-                            y="0"
-                            width="140"
-                            height="8"
-                            rx="4"
-                            fill="#f1f5f9"
-                          />
-                          {barW > 0 && (
-                            <rect
-                              x={140 - barW}
-                              y="0"
-                              width={barW}
-                              height="8"
-                              rx="4"
-                              fill={d.color}
-                            />
-                          )}
-                        </svg>
+                  {analytics.degrees.map((d) => (
+                    <div key={d.key} className="text-[11px]">
+                      <div className="flex justify-between items-center mb-1 font-bold">
+                        <span className="text-gray-700">
+                          الدرجة {d.label}
+                        </span>
+                        <span style={{ color: d.color }}>
+                          <span dir="ltr">{d.count}</span>{' '}
+                          <span dir="ltr">({d.pct}%)</span>
+                        </span>
                       </div>
-                    );
-                  })}
+                      <div
+                        dir="rtl"
+                        className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
+                      >
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${d.count > 0 ? Math.max(4, d.pct) : 0}%`,
+                            backgroundColor: d.color
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Chart B-2: Top 5 Most Frequent Violations */}
-              <div className="bg-white border border-gray-200 rounded-xl p-3 flex flex-col justify-between">
+              {/* Top 5 Violations */}
+              <div className="bg-white border border-gray-200 rounded-xl p-3.5 flex flex-col justify-between">
                 <div>
-                  <h5 className="text-xs font-extrabold text-[#16a085] mb-2.5 flex items-center gap-1.5">
+                  <h5 className="text-xs font-extrabold text-[#16a085] mb-3 flex items-center gap-1.5">
                     <BarChart3 className="w-3.5 h-3.5 shrink-0" />
                     <span>ج) أكثر 5 مخالفات سلوكية تكراراً بالمدرسة:</span>
                   </h5>
@@ -611,40 +541,36 @@ export const ReportView: React.FC<ReportViewProps> = ({
                   {analytics.topViolations.length > 0 ? (
                     <div className="space-y-2.5">
                       {analytics.topViolations.map((v, idx) => {
-                        const ratio = v.count / analytics.maxTopCount;
-                        const barW = Math.max(12, Math.round(ratio * 220));
+                        const widthPct = Math.max(
+                          6,
+                          Math.round(
+                            (v.count / Math.max(1, analytics.maxTopCount)) * 100
+                          )
+                        );
                         return (
                           <div key={v.title} className="text-xs">
                             <div className="flex justify-between items-start gap-2 mb-1">
-                              <span className="font-bold text-gray-800 leading-snug line-clamp-1">
-                                {idx + 1}. {v.title}
+                              <span className="font-bold text-gray-800 leading-snug">
+                                <span dir="ltr">{idx + 1}.</span> {v.title}
                               </span>
                               <span className="font-extrabold text-[#2980b9] shrink-0 text-[11px]">
-                                {v.count} مرة ({v.pct}%)
+                                <span dir="ltr">{v.count}</span> مرة{' '}
+                                <span dir="ltr">({v.pct}%)</span>
                               </span>
                             </div>
-                            <svg
-                              viewBox="0 0 220 10"
-                              className="w-full h-2.5 block"
-                              preserveAspectRatio="none"
+                            <div
+                              dir="rtl"
+                              className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"
                             >
-                              <rect
-                                x="0"
-                                y="0"
-                                width="220"
-                                height="10"
-                                rx="5"
-                                fill="#e2e8f0"
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${widthPct}%`,
+                                  backgroundColor:
+                                    idx === 0 ? '#008c95' : '#2980b9'
+                                }}
                               />
-                              <rect
-                                x={220 - barW}
-                                y="0"
-                                width={barW}
-                                height="10"
-                                rx="5"
-                                fill={idx === 0 ? '#16a085' : '#2980b9'}
-                              />
-                            </svg>
+                            </div>
                           </div>
                         );
                       })}
@@ -657,9 +583,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 </div>
 
                 <div className="mt-3 pt-2 border-t border-dashed border-gray-200 text-[11px] text-gray-500 flex justify-between items-center">
-                  <span>المصدر: قاعدة بيانات السلوك والمواظبة</span>
+                  <span>المصدر: سجل السلوك والمواظبة</span>
                   <span className="font-bold text-[#16a085]">
-                    تحديث لحظي تلقائي
+                    مدرسة الجشة المتوسطة
                   </span>
                 </div>
               </div>
@@ -667,7 +593,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
         )}
 
-        {/* Incident Student & Problem Details (shown when not in semester-only mode) */}
+        {/* Individual / Group Incident Details (NO Semester Charts!) */}
         {!isSemesterSummaryOnly && (
           <>
             <div className="overflow-x-auto mb-5">
@@ -798,9 +724,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
                             onChange={() => toggleProc(index)}
                             className="w-4 h-4 cursor-pointer accent-[#16a085] no-print"
                           />
-                          <span className="print-only-inline font-bold text-base text-[#16a085]">
-                            {isChecked ? '☑' : '☐'}
-                          </span>
                         </td>
                         <td className="border border-gray-300 p-2.5 text-center font-bold text-[#16a085]">
                           الإجراء {index + 1}
@@ -847,15 +770,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <div className="text-gray-400 font-mono">......................</div>
           </div>
         </div>
-
-        {/* Fixed A4 Print Footer */}
-        <div className="print-fixed-footer">
-          الإدارة العامة للتعليم بمحافظة الأحساء — مدرسة الجشة المتوسطة — إعداد
-          الموجه الطلابي: عبدالهادي المحسن
-        </div>
       </div>
 
-      {/* Buttons Container */}
+      {/* Action Buttons */}
       <div className="flex flex-wrap justify-center gap-3 mt-6 no-print">
         {!isSaved && !isSemesterSummaryOnly && (
           <button
@@ -874,7 +791,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           disabled={isGeneratingPdf}
           onClick={handleExportOrSharePDF}
           className="flex-1 min-w-[175px] bg-[#e74c3c] hover:bg-[#c0392b] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
-          title="توليد ملف PDF رسمي ومشاركته مباشرة عبر واتساب على الجوال أو تنزيله"
+          title="توليد ملف PDF رسمي بصفحة A4 واحدة ومشاركته عبر واتساب"
         >
           {isGeneratingPdf ? (
             <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
@@ -882,9 +799,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <Share2 className="w-5 h-5 shrink-0" />
           )}
           <span>
-            {isGeneratingPdf
-              ? 'جاري تجهيز PDF...'
-              : 'مشاركة PDF (واتساب)'}
+            {isGeneratingPdf ? 'جاري تجهيز PDF...' : 'مشاركة PDF (واتساب)'}
           </span>
         </button>
 
@@ -914,7 +829,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           id="btnPrintReport"
           onClick={handleDirectPrint}
           className="bg-gray-700 hover:bg-gray-800 text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
-          title="طباعة التقرير مباشرة داخل الصفحة"
+          title="طباعة التقرير مباشرة"
         >
           <Printer className="w-5 h-5 shrink-0" />
           <span>طباعة</span>
