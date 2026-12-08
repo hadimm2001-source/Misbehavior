@@ -18,7 +18,11 @@ import {
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { formatPhoneDisplay, openWhatsAppChat } from '../utils/phoneUtils.ts';
-import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
+import {
+  buildStudentCaseReportHtml,
+  generatePdfFromCleanHtml,
+  printHtmlDocument
+} from '../utils/pdfExport.ts';
 import { extractBaseProblem, getSuggestedNextProcedure } from './ProceduresModal.tsx';
 import { OfficialFormType } from './OfficialFormsModal.tsx';
 
@@ -123,37 +127,40 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   const todayStr = new Date().toLocaleDateString('ar-SA');
 
   const handlePrintCaseReport = () => {
-    document.body.classList.remove('print-mode-official-form');
-    document.body.classList.add('print-mode-student-profile');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('print-mode-student-profile');
-      }, 500);
-    }, 60);
+    const html = buildStudentCaseReportHtml({
+      name: studentInfo.name,
+      cls: studentInfo.cls,
+      phone: studentInfo.phone,
+      chronologicalRecords: studentInfo.chronologicalAsc
+    });
+    printHtmlDocument(html);
   };
 
   const handleExportOrShareCasePdf = async () => {
-    const el = document.getElementById('student-profile-print-sheet');
-    if (!el || isGeneratingPdf) return;
+    if (isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
     const start = Date.now();
     try {
       const cleanStdName = studentInfo.name.replace(/\s+/g, '_');
-      await exportOrShareElementAsPdf({
-        element: el,
+      const html = buildStudentCaseReportHtml({
+        name: studentInfo.name,
+        cls: studentInfo.cls,
+        phone: studentInfo.phone,
+        chronologicalRecords: studentInfo.chronologicalAsc
+      });
+      await generatePdfFromCleanHtml({
+        html,
         fileName: `تقرير_حالة_${cleanStdName}.pdf`,
-        title: `تقرير حالة طالب — ${studentInfo.name}`,
-        onFallbackPrint: handlePrintCaseReport
+        title: `تقرير حالة طالب — ${studentInfo.name}`
       });
     } catch {
-      // Error toast is already displayed by exportOrShareElementAsPdf
+      // Error toast is already displayed by generatePdfFromCleanHtml
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {
         setIsGeneratingPdf(false);
-      }, Math.max(0, 650 - elapsed));
+      }, Math.max(0, 500 - elapsed));
     }
   };
 

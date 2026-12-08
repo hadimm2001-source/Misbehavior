@@ -11,7 +11,11 @@ import {
 } from 'lucide-react';
 import { ArchiveRecord } from '../types.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
-import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
+import {
+  buildOfficialFormHtml,
+  generatePdfFromCleanHtml,
+  printHtmlDocument
+} from '../utils/pdfExport.ts';
 import {
   extractBaseProblem,
   getSuggestedNextProcedure
@@ -75,19 +79,20 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
     'توجيه الطالب تربوياً وأخذ تعهد خطي بعدم التكرار.';
 
   const handlePrintForm = () => {
-    document.body.classList.remove('print-mode-student-profile');
-    document.body.classList.add('print-mode-official-form');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('print-mode-official-form');
-      }, 500);
-    }, 60);
+    const html = buildOfficialFormHtml({
+      record,
+      formType,
+      totalCount,
+      meetingDay,
+      meetingDate,
+      meetingTime,
+      referralReasonNote
+    });
+    printHtmlDocument(html);
   };
 
   const handleExportOrShareFormPdf = async () => {
-    const el = document.getElementById('official-form-print-sheet');
-    if (!el || isGeneratingPdf) return;
+    if (isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
     const start = Date.now();
@@ -98,19 +103,27 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
         referral: 'إحالة'
       };
       const cleanStdName = record.name.trim().replace(/\s+/g, '_');
-      await exportOrShareElementAsPdf({
-        element: el,
+      const html = buildOfficialFormHtml({
+        record,
+        formType,
+        totalCount,
+        meetingDay,
+        meetingDate,
+        meetingTime,
+        referralReasonNote
+      });
+      await generatePdfFromCleanHtml({
+        html,
         fileName: `${formLabelMap[formType]}_${cleanStdName}.pdf`,
-        title: `${formTitleMap[formType]} — ${record.name}`,
-        onFallbackPrint: handlePrintForm
+        title: `${formTitleMap[formType]} — ${record.name}`
       });
     } catch {
-      // Error toast is already displayed by exportOrShareElementAsPdf
+      // Error toast is already displayed by generatePdfFromCleanHtml
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {
         setIsGeneratingPdf(false);
-      }, Math.max(0, 650 - elapsed));
+      }, Math.max(0, 500 - elapsed));
     }
   };
 

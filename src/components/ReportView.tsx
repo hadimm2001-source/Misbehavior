@@ -17,7 +17,11 @@ import {
 } from 'lucide-react';
 import { ArchiveRecord, SelectedStudent } from '../types.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
-import { exportOrShareElementAsPdf } from '../utils/pdfExport.ts';
+import {
+  buildMainReportHtml,
+  generatePdfFromCleanHtml,
+  printHtmlDocument
+} from '../utils/pdfExport.ts';
 import { extractBaseProblem } from './ProceduresModal.tsx';
 
 interface ReportViewProps {
@@ -206,17 +210,24 @@ export const ReportView: React.FC<ReportViewProps> = ({
     onOpenWhatsApp(selectedProcs, [student]);
   };
 
-  // Direct in-page A4 RTL print without window.open()
+  // Direct page-level A4 RTL print via #print-area (works on iPhone Safari & Desktop)
   const handleDirectPrint = () => {
-    document.body.classList.remove('print-mode-student-profile');
-    document.body.classList.remove('print-mode-official-form');
-    window.print();
+    const html = buildMainReportHtml({
+      students,
+      degree,
+      problem,
+      procedures,
+      checkedProcs,
+      isSemesterSummaryOnly,
+      includeCharts: includeChartsInReport,
+      analytics
+    });
+    printHtmlDocument(html);
   };
 
-  // Generate real A4 RTL PDF & open native Mobile Share Sheet (WhatsApp/Files) or download on desktop
+  // Generate clean HEX-only A4 RTL PDF (zero oklch) & open "ملف PDF جاهز" modal
   const handleExportOrSharePDF = async () => {
-    const el = document.getElementById('report-container');
-    if (!el || isGeneratingPdf) return;
+    if (isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
     const start = Date.now();
@@ -227,21 +238,31 @@ export const ReportView: React.FC<ReportViewProps> = ({
         ? 'تقرير_سلوكي_جماعي_مدرسة_الجشة'
         : `تقرير_سلوكي_${(students[0]?.name || 'طالب').replace(/\s+/g, '_')}`;
 
-      await exportOrShareElementAsPdf({
-        element: el,
+      const html = buildMainReportHtml({
+        students,
+        degree,
+        problem,
+        procedures,
+        checkedProcs,
+        isSemesterSummaryOnly,
+        includeCharts: includeChartsInReport,
+        analytics
+      });
+
+      await generatePdfFromCleanHtml({
+        html,
         fileName: `${baseTitle}.pdf`,
         title: isSemesterSummaryOnly
           ? 'التقرير الإحصائي الفصلي — مدرسة الجشة المتوسطة'
-          : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`,
-        onFallbackPrint: handleDirectPrint
+          : `تقرير معالجة مشكلة سلوكية — ${students.map((s) => s.name).join('، ')}`
       });
     } catch {
-      // Error toast is already displayed by exportOrShareElementAsPdf
+      // Error toast is already displayed by generatePdfFromCleanHtml
     } finally {
       const elapsed = Date.now() - start;
       setTimeout(() => {
         setIsGeneratingPdf(false);
-      }, Math.max(0, 650 - elapsed));
+      }, Math.max(0, 500 - elapsed));
     }
   };
 

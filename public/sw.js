@@ -1,4 +1,4 @@
-const CACHE_NAME = 'misbehavior-aljishah-v6';
+const CACHE_NAME = 'misbehavior-aljishah-v7';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
