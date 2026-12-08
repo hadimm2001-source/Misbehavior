@@ -8,7 +8,8 @@ import {
   Check,
   X,
   Users,
-  FileText
+  FileText,
+  Trash2
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { formatPhoneDisplay, openWhatsAppChat } from '../utils/phoneUtils.ts';
@@ -22,6 +23,7 @@ interface StudentDirectoryModalProps {
   classMap: Map<string, string>;
   onSelectStudentForReport?: (student: Student) => void;
   onOpenStudentProfile?: (name: string, cls?: string, phone?: string) => void;
+  onDeleteStudent?: (student: Student) => void;
 }
 
 export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
@@ -30,7 +32,8 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   students,
   archive = [],
   classMap,
-  onOpenStudentProfile
+  onOpenStudentProfile,
+  onDeleteStudent
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState('الكل');
@@ -53,8 +56,11 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   );
 
   const filteredStudents = students.filter((s) => {
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+      !q ||
+      s.name.toLowerCase().includes(q) ||
+      s.class.toLowerCase().includes(q) ||
       (s.phone && s.phone.includes(searchQuery.trim()));
     const matchesClass =
       selectedClass === 'الكل' ||
@@ -92,10 +98,10 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
           <div>
             <h3 className="text-base sm:text-lg md:text-xl font-black text-[#16a085] flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>دليل الطلاب وأولياء الأمور والملفات السلوكية</span>
+              <span>دليل وإدارة الطلاب (الملفات السلوكية وحذف المنقولين)</span>
             </h3>
             <p className="text-xs text-gray-500 mt-1">
-              اضغط على اسم أي طالب لفتح ملفه السلوكي التراكمي وطباعة تقرير الحالة
+              اضغط على اسم الطالب لفتح ملفه السلوكي، أو استخدم أيقونة الحذف الحمراء لإزالة الطالب المنقول
             </p>
           </div>
           <button
@@ -125,7 +131,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث باسم الطالب أو رقم الجوال..."
+                placeholder="ابحث باسم الطالب أو الصف أو الجوال..."
                 className="w-full max-w-full min-w-0 p-2.5 pr-9 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white"
               />
               <Search className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -185,7 +191,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                         {idx + 1}
                       </td>
                       <td className="p-2.5 font-bold text-gray-800">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <button
                             type="button"
                             onClick={() =>
@@ -200,6 +206,17 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           >
                             {student.name}
                           </button>
+                          {onDeleteStudent && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteStudent(student)}
+                              className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                              title={`حذف الطالب المنقول (${student.name}) من قوائم المدرسة`}
+                              aria-label={`حذف الطالب ${student.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           {vCount > 0 && (
                             <span className="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                               {vCount} مخالفة

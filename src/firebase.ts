@@ -26,6 +26,8 @@ import { ArchiveRecord, Student } from './types.ts';
 // Independent Firestore collections so Misbehavior never collides with other apps
 export const MISBEHAVIOR_COLLECTION = 'misbehavior_records';
 export const MISBEHAVIOR_STUDENTS_COLLECTION = 'misbehavior_custom_students';
+export const MISBEHAVIOR_DELETED_STUDENTS_COLLECTION =
+  'misbehavior_deleted_students';
 
 const RUNTIME_CONFIG_STORAGE_KEY = 'misbehavior_firebase_config_v1';
 
@@ -273,6 +275,57 @@ export async function deleteCustomStudentFromFirestore(
   if (!isFirebaseConfigured || !db) return;
   const docId = sanitizeDocId(studentName);
   await deleteDoc(doc(db, MISBEHAVIOR_STUDENTS_COLLECTION, docId));
+}
+
+export function subscribeDeletedStudents(
+  onDeletedNames: (names: string[]) => void
+): () => void {
+  if (!isFirebaseConfigured || !db) {
+    return () => undefined;
+  }
+
+  return onSnapshot(
+    collection(db, MISBEHAVIOR_DELETED_STUDENTS_COLLECTION),
+    (snapshot) => {
+      const names = snapshot.docs
+        .map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          return typeof data.name === 'string' ? data.name.trim() : '';
+        })
+        .filter((name) => Boolean(name));
+      onDeletedNames(names);
+    },
+    (err) => {
+      console.warn('Deleted students sync warning:', err);
+    }
+  );
+}
+
+export async function saveDeletedStudentToFirestore(
+  studentName: string
+): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  const trimmed = studentName.trim();
+  if (!trimmed) return;
+  const docId = sanitizeDocId(trimmed);
+  await setDoc(
+    doc(db, MISBEHAVIOR_DELETED_STUDENTS_COLLECTION, docId),
+    {
+      name: trimmed,
+      deletedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
+}
+
+export async function restoreDeletedStudentInFirestore(
+  studentName: string
+): Promise<void> {
+  if (!isFirebaseConfigured || !db) return;
+  const trimmed = studentName.trim();
+  if (!trimmed) return;
+  const docId = sanitizeDocId(trimmed);
+  await deleteDoc(doc(db, MISBEHAVIOR_DELETED_STUDENTS_COLLECTION, docId));
 }
 
 export {

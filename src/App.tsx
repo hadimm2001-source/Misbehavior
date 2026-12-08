@@ -30,6 +30,9 @@ import {
   deleteRecordFromFirestore,
   saveCustomStudentToFirestore,
   deleteCustomStudentFromFirestore,
+  subscribeDeletedStudents,
+  saveDeletedStudentToFirestore,
+  restoreDeletedStudentInFirestore,
   signOut,
   signInAnonymously
 } from './firebase.ts';
@@ -127,10 +130,49 @@ export default function App() {
     }
   }, [customStudents]);
 
-  // Combined students list
-  const allStudents = useMemo(() => {
+  // Deleted (transferred) students list persisted locally & synced in background
+  const [deletedStudents, setDeletedStudents] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('deleted_students_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed)
+          ? parsed.map((s) => String(s).trim()).filter(Boolean)
+          : [];
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'deleted_students_v1',
+        JSON.stringify(deletedStudents)
+      );
+    } catch {
+      // ignore
+    }
+  }, [deletedStudents]);
+
+  const deletedStudentsSet = useMemo(
+    () => new Set(deletedStudents.map((n) => n.trim())),
+    [deletedStudents]
+  );
+
+  // Full known students (including transferred) for historical phone lookups
+  const allKnownStudents = useMemo(() => {
     return [...baseStudents, ...customStudents];
   }, [baseStudents, customStudents]);
+
+  // Active students list (excluding transferred/deleted students)
+  const allStudents = useMemo(() => {
+    return allKnownStudents.filter(
+      (s) => !deletedStudentsSet.has(s.name.trim())
+    );
+  }, [allKnownStudents, deletedStudentsSet]);
 
   // Dynamic class map including any newly added classes
   const classMap = useMemo(() => {
@@ -164,6 +206,8 @@ export default function App() {
 
   const deletedIdsRef = useRef<Set<string>>(new Set());
   const autoUploadedIdsRef = useRef<Set<string>>(new Set());
+  const autoUploadedDeletedStudentsRef = useRef<Set<string>>(new Set());
+  const restoredStudentNamesRef = useRef<Set<string>>(new Set());
 
   // Current Generated Report State (or Semester Summary Report)
   const [currentReport, setCurrentReport] = useState<{
@@ -209,6 +253,9 @@ export default function App() {
 
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
   const [isDirectoryModalOpen, setIsDirectoryModalOpen] = useState(false);
+  const [pendingDeleteStudentName, setPendingDeleteStudentName] = useState<
+    string | null
+  >(null);
 
   const [studentProfileState, setStudentProfileState] = useState<{
     isOpen: boolean;
@@ -250,6 +297,7 @@ export default function App() {
 
     let unsubRecords: (() => void) | undefined;
     let unsubStudents: (() => void) | undefined;
+    let unsubDeletedStudents: (() => void) | undefined;
     let cancelled = false;
 
     const startSilentSync = async () => {
@@ -324,6 +372,46 @@ export default function App() {
           return additions.length > 0 ? [...prevLocal, ...additions] : prevLocal;
         });
       });
+
+      unsubDeletedStudents = subscribeDeletedStudents((cloudDeletedNames) => {
+        const cloudSet = new Set(cloudDeletedNames.map((n) => n.trim()));
+
+        setDeletedStudents((prevLocal) => {
+          const mergedSet = new Set<string>();
+
+          cloudDeletedNames.forEach((n) => {
+            const trimmed = n.trim();
+            if (trimmed && !restoredStudentNamesRef.current.has(trimmed)) {
+              mergedSet.add(trimmed);
+              autoUploadedDeletedStudentsRef.current.add(trimmed);
+            }
+          });
+
+          prevLocal.forEach((localName) => {
+            const trimmed = localName.trim();
+            if (!trimmed || restoredStudentNamesRef.current.has(trimmed)) {
+              return;
+            }
+            mergedSet.add(trimmed);
+            if (
+              !cloudSet.has(trimmed) &&
+              !autoUploadedDeletedStudentsRef.current.has(trimmed)
+            ) {
+              autoUploadedDeletedStudentsRef.current.add(trimmed);
+              saveDeletedStudentToFirestore(trimmed).catch(() => {
+                autoUploadedDeletedStudentsRef.current.delete(trimmed);
+              });
+            }
+          });
+
+          return Array.from(mergedSet);
+        });
+
+        // Remove any deleted student from active selectedStudents chips immediately
+        setSelectedStudents((prev) =>
+          prev.filter((s) => !cloudSet.has(s.name.trim()))
+        );
+      });
     };
 
     startSilentSync();
@@ -332,6 +420,7 @@ export default function App() {
       cancelled = true;
       unsubRecords?.();
       unsubStudents?.();
+      unsubDeletedStudents?.();
     };
   }, [authSession, baseStudents]);
 
@@ -391,6 +480,16 @@ export default function App() {
       return;
     }
 
+    // If student was previously marked deleted, unmark so they appear cleanly
+    const trimmedNewName = newStudent.name.trim();
+    if (deletedStudentsSet.has(trimmedNewName)) {
+      restoredStudentNamesRef.current.add(trimmedNewName);
+      setDeletedStudents((prev) =>
+        prev.filter((n) => n.trim() !== trimmedNewName)
+      );
+      restoreDeletedStudentInFirestore(trimmedNewName).catch(() => undefined);
+    }
+
     setCustomStudents((prev) => [...prev, newStudent]);
     saveCustomStudentToFirestore(newStudent).catch(() => undefined);
     setIsAddStudentModalOpen(false);
@@ -420,6 +519,43 @@ export default function App() {
     setCustomStudents((prev) => prev.filter((s) => s.name !== studentName));
     setSelectedStudents((prev) => prev.filter((s) => s.name !== studentName));
     deleteCustomStudentFromFirestore(studentName).catch(() => undefined);
+  };
+
+  // Request confirmation to remove a transferred student from school lists
+  const handleRequestDeleteStudent = (studentName: string) => {
+    const trimmed = studentName.trim();
+    if (!trimmed) return;
+    setPendingDeleteStudentName(trimmed);
+  };
+
+  const handleConfirmDeleteStudent = () => {
+    const trimmed = pendingDeleteStudentName?.trim();
+    if (!trimmed) return;
+
+    restoredStudentNamesRef.current.delete(trimmed);
+    autoUploadedDeletedStudentsRef.current.add(trimmed);
+
+    setDeletedStudents((prev) =>
+      prev.some((n) => n.trim() === trimmed) ? prev : [...prev, trimmed]
+    );
+    setSelectedStudents((prev) =>
+      prev.filter((s) => s.name.trim() !== trimmed)
+    );
+    setCustomStudents((prev) =>
+      prev.filter((s) => s.name.trim() !== trimmed)
+    );
+
+    saveDeletedStudentToFirestore(trimmed).catch(() => {
+      autoUploadedDeletedStudentsRef.current.delete(trimmed);
+    });
+    deleteCustomStudentFromFirestore(trimmed).catch(() => undefined);
+
+    setPendingDeleteStudentName(null);
+    setAlertModal({
+      isOpen: true,
+      message: `✅ تم حذف الطالب <b>${trimmed}</b> من قوائم المدرسة بنجاح، مع بقاء جميع سجلاته السابقة محفوظة في الأرشيف.`,
+      type: 'success'
+    });
   };
 
   // Generate Incident Report Handler
@@ -818,6 +954,7 @@ export default function App() {
           onOpenAddStudent={() => setIsAddStudentModalOpen(true)}
           onOpenStudentDirectory={() => setIsDirectoryModalOpen(true)}
           onOpenStudentProfile={handleOpenStudentProfile}
+          onDeleteStudentRequest={handleRequestDeleteStudent}
         />
 
         {/* Active Report View (Incident Report + SVG Charts OR Semester Summary Report) */}
@@ -842,7 +979,7 @@ export default function App() {
         <ArchiveTable
           archive={behaviorArchive}
           classMap={classMap}
-          allStudents={allStudents}
+          allStudents={allKnownStudents}
           onViewProcedures={(record) => setActiveProcedureRecord(record)}
           onDeleteRecord={handleDeleteRecord}
           onOpenStudentProfile={handleOpenStudentProfile}
@@ -885,7 +1022,54 @@ export default function App() {
           onOpenStudentProfile={(name, cls, phone) => {
             handleOpenStudentProfile(name, cls, phone);
           }}
+          onDeleteStudent={(student) =>
+            handleRequestDeleteStudent(student.name)
+          }
         />
+
+        {/* Delete Transferred Student Confirmation Modal */}
+        {pendingDeleteStudentName && (
+          <div
+            id="confirmDeleteStudentModal"
+            className="fixed inset-0 bg-black/65 z-[60] p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
+            onClick={() => setPendingDeleteStudentName(null)}
+          >
+            <div
+              className="bg-white max-w-md w-full rounded-2xl p-6 text-center shadow-2xl border border-red-100 border-t-4 border-t-red-600"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl">
+                🗑️
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-red-700 mb-2">
+                تأكيد حذف طالب من قوائم المدرسة
+              </h3>
+              <p className="text-sm text-[#2c3e50] leading-relaxed font-semibold mb-6">
+                هل تريد حذف الطالب{' '}
+                <span className="font-black text-red-700">
+                  [{pendingDeleteStudentName}]
+                </span>{' '}
+                من قوائم المدرسة؟ (ستبقى سجلاته السابقة في الأرشيف محفوظة)
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteStudent}
+                  className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-xl font-bold text-sm transition-all shadow-md active:scale-95 cursor-pointer"
+                >
+                  تأكيد الحذف
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteStudentName(null)}
+                  className="flex-1 min-h-[44px] bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 px-4 rounded-xl font-bold text-sm transition-all cursor-pointer"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <StudentProfileModal
           isOpen={studentProfileState.isOpen}
@@ -893,7 +1077,7 @@ export default function App() {
           studentClassHint={studentProfileState.cls}
           studentPhoneHint={studentProfileState.phone}
           archive={behaviorArchive}
-          allStudents={allStudents}
+          allStudents={allKnownStudents}
           onClose={() =>
             setStudentProfileState((prev) => ({ ...prev, isOpen: false }))
           }
@@ -929,7 +1113,7 @@ export default function App() {
         <WhatsAppModal
           isOpen={whatsAppState.isOpen}
           students={whatsAppState.students}
-          allStudentsData={allStudents}
+          allStudentsData={allKnownStudents}
           archive={behaviorArchive}
           degree={whatsAppState.degree}
           problemDesc={whatsAppState.problemDesc}

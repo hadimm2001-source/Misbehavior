@@ -10,7 +10,8 @@ import {
   AlertTriangle,
   Sparkles,
   FileText,
-  BookOpen
+  BookOpen,
+  Trash2
 } from 'lucide-react';
 import {
   ArchiveRecord,
@@ -41,6 +42,7 @@ interface BehaviorFormProps {
   onOpenAddStudent: () => void;
   onOpenStudentDirectory?: () => void;
   onOpenStudentProfile?: (name: string, cls?: string, phone?: string) => void;
+  onDeleteStudentRequest?: (studentName: string) => void;
 }
 
 export const BehaviorForm: React.FC<BehaviorFormProps> = ({
@@ -54,7 +56,8 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
   onShowAlert,
   onOpenAddStudent,
   onOpenStudentDirectory,
-  onOpenStudentProfile
+  onOpenStudentProfile,
+  onDeleteStudentRequest
 }) => {
   const [selectedClassNorm, setSelectedClassNorm] = useState<string>('');
   const [selectedStudentName, setSelectedStudentName] = useState<string>('');
@@ -272,10 +275,10 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               id="btnOpenStudentDirectory"
               onClick={onOpenStudentDirectory}
               className="flex-1 sm:flex-none justify-center bg-cyan-50 hover:bg-cyan-100 text-[#16a085] border border-[#b2ebf2] px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-              title="فتح دليل الطلاب وأولياء الأمور والملفات السلوكية"
+              title="فتح دليل الطلاب لإدارة وحذف الطلاب المنقولين والملفات السلوكية"
             >
               <BookOpen className="w-4 h-4 text-[#16a085] shrink-0" />
-              <span>دليل الطلاب</span>
+              <span>إدارة / حذف طالب</span>
             </button>
           )}
 
@@ -360,6 +363,26 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 <Plus className="w-4 h-4" />
                 <span>إضافة</span>
               </button>
+              {onDeleteStudentRequest && (
+                <button
+                  type="button"
+                  disabled={!selectedStudentName}
+                  onClick={() => {
+                    if (selectedStudentName) {
+                      onDeleteStudentRequest(selectedStudentName);
+                    }
+                  }}
+                  className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-3 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  title={
+                    selectedStudentName
+                      ? `حذف الطالب (${selectedStudentName}) من قوائم المدرسة`
+                      : 'اختر طالباً أولاً لحذفه من القائمة'
+                  }
+                  aria-label="حذف الطالب المحدد من قوائم المدرسة"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
