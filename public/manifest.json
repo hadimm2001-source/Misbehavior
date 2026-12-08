@@ -1,0 +1,27 @@
+{
+  "name": "نظام معالجة المشكلات السلوكية | مدرسة الجشة المتوسطة",
+  "short_name": "سلوك الجشة",
+  "description": "نظام إلكتروني ذكي لمعالجة وأرشفة المشكلات السلوكية للطلاب بمدرسة الجشة المتوسطة وفق الدليل الإجرائي المعتمد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0fbfc",
+  "theme_color": "#16a085",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

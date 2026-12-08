@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserPlus, X, Check, Phone, GraduationCap, Trash2, Users } from 'lucide-react';
+import { UserPlus, X, Check, Phone, Trash2, Users } from 'lucide-react';
 import { Student } from '../types.ts';
 import { predefinedClasses, normalizeClass, getFormalClassName } from '../data/students.ts';
 
@@ -86,7 +86,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({
   return (
     <div
       id="addStudentModal"
-      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
       onClick={onClose}
     >
       <div

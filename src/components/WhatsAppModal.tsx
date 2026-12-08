@@ -2,7 +2,6 @@ import React from 'react';
 import { X, Send, Phone, CheckCheck } from 'lucide-react';
 import { SelectedStudent, Student } from '../types.ts';
 import {
-  cleanPhoneForWhatsApp,
   formatPhoneDisplay,
   createWhatsAppOfficialMessage,
   openWhatsAppChat
@@ -47,7 +46,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
   return (
     <div
       id="groupWaModal"
-      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs animate-fadeIn no-print"
       onClick={onClose}
     >
       <div

@@ -19,7 +19,7 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
   return (
     <div
       id="customAlertModal"
-      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 bg-black/60 z-50 p-4 flex items-center justify-center backdrop-blur-xs transition-opacity no-print"
       onClick={onClose}
     >
       <div

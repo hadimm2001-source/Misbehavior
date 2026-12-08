@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
 @layer base {
+  html,
   body {
-    font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      Oxygen, Ubuntu, Cantarell, sans-serif;
+    overflow-x: hidden;
+    max-width: 100%;
+    width: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 }
 
 :root {
-  --marine-grass: #16a085;     
-  --green-main: #27ae60;       
-  --bg-color: #f0fbfc;         
+  --marine-grass: #16a085;
+  --green-main: #27ae60;
+  --bg-color: #f0fbfc;
   --card-bg: #ffffff;
   --text-main: #2c3e50;
   --border-color: #b2ebf2;
@@ -18,32 +24,149 @@
   --pdf-color: #e74c3c;
 }
 
+/* Mobile & iOS Safari fixes: prevent auto-zoom & prevent date/select horizontal overflow */
+input[type="date"],
+input[type="text"],
+input[type="tel"],
+select,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+input[type="date"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 42px;
+}
+
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Screen-only hiding for print-only helpers */
+.print-only-inline {
+  display: none;
+}
+
+.print-fixed-footer {
+  display: none;
+}
+
 @media print {
-  body, #root {
-    background: white !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  .no-print, header, nav, footer {
-    display: none !important;
-  }
-  #report-wrapper {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  #report-container {
-    border: none !important;
-    box-shadow: none !important;
-    padding: 10px 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    background: white !important;
-  }
-  table, tr, td, th {
-    page-break-inside: avoid !important;
-  }
   @page {
     size: A4 portrait;
-    margin: 12mm 10mm;
+    margin: 12mm 10mm 16mm 10mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #2c3e50 !important;
+    font-family: 'Tajawal', Tahoma, Arial, sans-serif !important;
+    direction: rtl !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  .print-only-inline {
+    display: inline !important;
+  }
+
+  /* Default Print Mode: Active Incident Report (ReportView.tsx) */
+  body:not(.print-mode-student-profile) #student-profile-print-sheet {
+    display: none !important;
+  }
+
+  body:not(.print-mode-student-profile) #report-wrapper {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:not(.print-mode-student-profile) #report-container {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 0 14mm 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  body:not(.print-mode-student-profile) .report-print-header {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  body:not(.print-mode-student-profile) #report-container .print-fixed-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 5px;
+    background: #ffffff;
+  }
+
+  /* Student Profile Case Report Print Mode */
+  body.print-mode-student-profile #report-wrapper {
+    display: none !important;
+  }
+
+  body.print-mode-student-profile #student-profile-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 0 14mm 0 !important;
+    background: #ffffff !important;
+  }
+
+  body.print-mode-student-profile #student-profile-print-sheet .print-fixed-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 5px;
+    background: #ffffff;
+  }
+
+  table {
+    width: 100% !important;
+  }
+
+  tr,
+  td,
+  th {
+    page-break-inside: avoid !important;
   }
 }

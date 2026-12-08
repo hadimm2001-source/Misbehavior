@@ -1,13 +1,35 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ShieldAlert, Plus, Search, X, Check, UserPlus, Phone } from 'lucide-react';
-import { SelectedStudent, Student, ViolationDegreeType } from '../types.ts';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  ShieldAlert,
+  Plus,
+  Search,
+  X,
+  Check,
+  UserPlus,
+  Phone,
+  AlertTriangle,
+  Sparkles,
+  FileText,
+  BookOpen
+} from 'lucide-react';
+import {
+  ArchiveRecord,
+  SelectedStudent,
+  Student,
+  ViolationDegreeType
+} from '../types.ts';
 import { violationsDatabase } from '../data/violations.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
+import {
+  extractBaseProblem,
+  getSuggestedNextProcedure
+} from './ProceduresModal.tsx';
 
 interface BehaviorFormProps {
   studentsData: Student[];
   classMap: Map<string, string>;
   selectedStudents: SelectedStudent[];
+  archive?: ArchiveRecord[];
   onAddStudent: (name: string, cls: string, phone?: string) => void;
   onRemoveStudent: (name: string) => void;
   onGenerateReport: (
@@ -17,17 +39,22 @@ interface BehaviorFormProps {
   ) => void;
   onShowAlert: (message: string) => void;
   onOpenAddStudent: () => void;
+  onOpenStudentDirectory?: () => void;
+  onOpenStudentProfile?: (name: string, cls?: string, phone?: string) => void;
 }
 
 export const BehaviorForm: React.FC<BehaviorFormProps> = ({
   studentsData = [],
   classMap,
   selectedStudents = [],
+  archive = [],
   onAddStudent,
   onRemoveStudent,
   onGenerateReport,
   onShowAlert,
-  onOpenAddStudent
+  onOpenAddStudent,
+  onOpenStudentDirectory,
+  onOpenStudentProfile
 }) => {
   const [selectedClassNorm, setSelectedClassNorm] = useState<string>('');
   const [selectedStudentName, setSelectedStudentName] = useState<string>('');
@@ -73,6 +100,75 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Active target students (added chips + currently highlighted dropdown student)
+  const targetStudents = useMemo<SelectedStudent[]>(() => {
+    const list = [...selectedStudents];
+    if (
+      selectedStudentName &&
+      !list.some((s) => s.name.trim() === selectedStudentName.trim())
+    ) {
+      const formalCls = classMap.get(selectedClassNorm) || selectedClassNorm;
+      const stdObj = availableStudents.find(
+        (s) => s.name === selectedStudentName
+      );
+      list.push({
+        name: selectedStudentName,
+        cls: formalCls,
+        phone: stdObj?.phone
+      });
+    }
+    return list;
+  }, [
+    selectedStudents,
+    selectedStudentName,
+    selectedClassNorm,
+    classMap,
+    availableStudents
+  ]);
+
+  // Compute automatic repetition tracking & suggested next procedure per student
+  const repetitionInsights = useMemo(() => {
+    if (targetStudents.length === 0) return [];
+
+    return targetStudents.map((std) => {
+      const studentRecords = archive.filter(
+        (r) => r.name.trim() === std.name.trim()
+      );
+      const totalPastCount = studentRecords.length;
+      const totalNextNumber = totalPastCount + 1;
+
+      const sameProblemRecords = selectedProblem
+        ? studentRecords.filter(
+            (r) => extractBaseProblem(r.problem) === selectedProblem.trim()
+          )
+        : [];
+      const sameProblemPastCount = sameProblemRecords.length;
+      const sameProblemNextNumber = sameProblemPastCount + 1;
+
+      // Effective occurrence number for suggesting procedure
+      const effectiveOccurrence = selectedProblem
+        ? sameProblemPastCount > 0
+          ? sameProblemNextNumber
+          : totalPastCount > 0
+          ? Math.min(totalNextNumber, 2)
+          : 1
+        : totalNextNumber;
+
+      const suggested = selectedDegree
+        ? getSuggestedNextProcedure(selectedDegree, effectiveOccurrence)
+        : null;
+
+      return {
+        student: std,
+        totalPastCount,
+        totalNextNumber,
+        sameProblemPastCount,
+        sameProblemNextNumber,
+        suggested
+      };
+    });
+  }, [targetStudents, archive, selectedProblem, selectedDegree]);
 
   // Handle Search Input
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +224,9 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
     const stdData =
       availableStudents.find((s) => s.name === selectedStudentName) ||
       studentsData.find(
-        (s) => s.name === selectedStudentName && s.normalizedClass === selectedClassNorm
+        (s) =>
+          s.name === selectedStudentName &&
+          s.normalizedClass === selectedClassNorm
       );
 
     if (selectedStudents.some((s) => s.name === selectedStudentName)) {
@@ -160,29 +258,44 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
   );
 
   return (
-    <div className="bg-white rounded-2xl p-5 md:p-7 shadow-sm border border-emerald-100/80 border-t-4 border-t-[#16a085] mb-6 no-print">
+    <div className="bg-white rounded-2xl p-4 sm:p-5 md:p-7 shadow-sm border border-emerald-100/80 border-t-4 border-t-[#16a085] mb-6 no-print max-w-full overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
         <h2 className="text-[#16a085] text-base md:text-lg font-bold flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-[#16a085]" />
+          <ShieldAlert className="w-5 h-5 text-[#16a085] shrink-0" />
           <span>تسجيل المشكلة السلوكية (حسب الدليل الإجرائي المعتمد)</span>
         </h2>
 
-        <button
-          type="button"
-          id="btnOpenAddStudent"
-          onClick={onOpenAddStudent}
-          className="bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-          title="إضافة طالب جديد يدوياً إلى النظام"
-        >
-          <UserPlus className="w-4 h-4 text-[#16a085]" />
-          <span>إضافة طالب</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {onOpenStudentDirectory && (
+            <button
+              type="button"
+              id="btnOpenStudentDirectory"
+              onClick={onOpenStudentDirectory}
+              className="flex-1 sm:flex-none justify-center bg-cyan-50 hover:bg-cyan-100 text-[#16a085] border border-[#b2ebf2] px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
+              title="فتح دليل الطلاب وأولياء الأمور والملفات السلوكية"
+            >
+              <BookOpen className="w-4 h-4 text-[#16a085] shrink-0" />
+              <span>دليل الطلاب</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            id="btnOpenAddStudent"
+            onClick={onOpenAddStudent}
+            className="flex-1 sm:flex-none justify-center bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
+            title="إضافة طالب جديد يدوياً إلى النظام"
+          >
+            <UserPlus className="w-4 h-4 text-[#16a085] shrink-0" />
+            <span>إضافة طالب</span>
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Row 1: Class & Student */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label className="font-bold text-[#27ae60] text-xs md:text-sm">
               1. اختر الصف:
             </label>
@@ -190,7 +303,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               id="studentClass"
               value={selectedClassNorm}
               onChange={(e) => setSelectedClassNorm(e.target.value)}
-              className="w-full p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
             >
               <option value="" disabled>
                 -- اختر الصف --
@@ -203,27 +316,27 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex justify-between items-center gap-2">
               <label className="font-bold text-[#27ae60] text-xs md:text-sm">
                 2. اختر اسم الطالب وأضفه للقائمة:
               </label>
               <button
                 type="button"
                 onClick={onOpenAddStudent}
-                className="text-[11px] text-[#16a085] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[#16a085] hover:underline font-bold flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <UserPlus className="w-3 h-3" />
                 <span>طالب جديد؟ أضفه هنا</span>
               </button>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 min-w-0">
               <select
                 id="studentSelect"
                 value={selectedStudentName}
                 onChange={(e) => setSelectedStudentName(e.target.value)}
                 disabled={!selectedClassNorm}
-                className="flex-1 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
+                className="flex-1 w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
               >
                 <option value="" disabled>
                   {selectedClassNorm
@@ -232,7 +345,10 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 </option>
                 {availableStudents.map((student) => (
                   <option key={student.name} value={student.name}>
-                    {student.name} {student.phone ? ` 📱 (جوال: ${formatPhoneDisplay(student.phone)})` : ''}
+                    {student.name}{' '}
+                    {student.phone
+                      ? ` 📱 (جوال: ${formatPhoneDisplay(student.phone)})`
+                      : ''}
                   </option>
                 ))}
               </select>
@@ -257,11 +373,18 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
             {selectedStudents.map((std) => (
               <div
                 key={std.name}
-                className="bg-emerald-50 text-[#27ae60] border border-emerald-300/80 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 shadow-2xs"
+                className="bg-emerald-50 text-[#27ae60] border border-emerald-300/80 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold flex flex-wrap items-center gap-2 shadow-2xs max-w-full"
               >
-                <span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenStudentProfile?.(std.name, std.cls, std.phone)
+                  }
+                  className="hover:underline text-right cursor-pointer"
+                  title="عرض الملف السلوكي التراكمي للطالب"
+                >
                   {std.name} ({std.cls})
-                </span>
+                </button>
                 {std.phone && (
                   <span
                     className="font-mono bg-white text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] flex items-center gap-1"
@@ -274,7 +397,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 <button
                   type="button"
                   onClick={() => onRemoveStudent(std.name)}
-                  className="text-red-500 hover:text-red-700 font-black text-sm p-0.5 rounded-full hover:bg-red-50 transition-colors"
+                  className="text-red-500 hover:text-red-700 font-black text-sm p-0.5 rounded-full hover:bg-red-50 transition-colors cursor-pointer"
                   title="حذف الطالب من القائمة"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -302,7 +425,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                 if (searchQuery.trim().length >= 2) setShowSearchResults(true);
               }}
               placeholder="اكتب كلمة من المشكلة (مثال: غياب، تدخين، جوال، شجار، هروب)..."
-              className="w-full p-3 pr-10 md:p-3.5 md:pr-11 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
+              className="w-full max-w-full min-w-0 p-3 pr-10 md:p-3.5 md:pr-11 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
             />
             <Search className="w-4 h-4 text-[#16a085] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -319,12 +442,12 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
                     onClick={() =>
                       handleSelectSearchResult(item.degree, item.problem)
                     }
-                    className="p-3 hover:bg-emerald-50/70 cursor-pointer flex justify-between items-center transition-colors text-xs md:text-sm"
+                    className="p-3 hover:bg-emerald-50/70 cursor-pointer flex justify-between items-center transition-colors text-xs md:text-sm gap-2"
                   >
                     <span className="font-semibold text-gray-800 leading-snug">
                       {item.problem}
                     </span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold shrink-0 mr-2 border border-red-200">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold shrink-0 border border-red-200">
                       {item.degree}
                     </span>
                   </div>
@@ -340,7 +463,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
 
         {/* Row 2: Degree & Problem */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label className="font-bold text-[#27ae60] text-xs md:text-sm">
               3. درجة المخالفة:
             </label>
@@ -348,7 +471,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               id="violationDegree"
               value={selectedDegree}
               onChange={handleDegreeChange}
-              className="w-full p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all cursor-pointer"
             >
               <option value="" disabled>
                 -- اختر الدرجة أولاً --
@@ -362,7 +485,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <label className="font-bold text-[#27ae60] text-xs md:text-sm">
               4. نوع المشكلة السلوكية المحددة:
             </label>
@@ -371,7 +494,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
               value={selectedProblem}
               onChange={(e) => setSelectedProblem(e.target.value)}
               disabled={!selectedDegree}
-              className="w-full p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
+              className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all disabled:opacity-60 cursor-pointer"
             >
               <option value="" disabled>
                 {selectedDegree
@@ -388,8 +511,117 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
           </div>
         </div>
 
+        {/* Automatic Repetition Alert Badge & Suggested Regulatory Procedure */}
+        {repetitionInsights.length > 0 && selectedDegree && selectedProblem && (
+          <div
+            id="repetitionAlertPanel"
+            className="space-y-2.5 pt-1 animate-fadeIn"
+          >
+            {repetitionInsights.map((item) => {
+              const hasSameRepeat = item.sameProblemPastCount > 0;
+              const hasAnyPast = item.totalPastCount > 0;
+              const displayNum = hasSameRepeat
+                ? item.sameProblemNextNumber
+                : item.totalNextNumber;
+
+              return (
+                <div
+                  key={item.student.name}
+                  className={`rounded-xl p-3.5 border border-r-4 transition-all ${
+                    hasSameRepeat
+                      ? 'bg-red-50/90 border-red-200 border-r-red-600 text-red-950'
+                      : hasAnyPast
+                      ? 'bg-amber-50/90 border-amber-200 border-r-amber-500 text-amber-950'
+                      : 'bg-emerald-50/80 border-emerald-200 border-r-[#16a085] text-emerald-950'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-extrabold">
+                      <AlertTriangle
+                        className={`w-4 h-4 shrink-0 ${
+                          hasSameRepeat
+                            ? 'text-red-600'
+                            : hasAnyPast
+                            ? 'text-amber-600'
+                            : 'text-[#16a085]'
+                        }`}
+                      />
+                      <span>
+                        {hasAnyPast
+                          ? `تنبيه: هذه المخالفة رقم (${displayNum}) للطالب ${item.student.name}`
+                          : `تنبيه: هذه المخالفة رقم (1) للطالب ${item.student.name} (لا توجد سوابق بالأرشيف)`}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                      <span className="bg-white/90 px-2.5 py-0.5 rounded-full border border-current/20">
+                        تكرار نفس المخالفة: ({item.sameProblemNextNumber})
+                      </span>
+                      <span className="bg-white/90 px-2.5 py-0.5 rounded-full border border-current/20">
+                        إجمالي مخالفات الطالب: ({item.totalNextNumber})
+                      </span>
+                      {onOpenStudentProfile && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenStudentProfile(
+                              item.student.name,
+                              item.student.cls,
+                              item.student.phone
+                            )
+                          }
+                          className="bg-[#16a085] hover:bg-[#138d75] text-white px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>الملف السلوكي</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {item.suggested && (
+                    <div className="mt-2 bg-white/90 rounded-lg p-2.5 border border-black/10 text-xs md:text-sm flex items-start gap-2">
+                      <Sparkles className="w-4 h-4 text-[#16a085] shrink-0 mt-0.5" />
+                      <div className="leading-relaxed">
+                        <span className="font-extrabold text-[#16a085]">
+                          الإجراء النظامي المقترح تلقائياً (الإجراء{' '}
+                          {item.suggested.stepNumber}):{' '}
+                        </span>
+                        <span className="font-semibold text-[#2c3e50]">
+                          {item.suggested.procedureText}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Quick Past History Hint if student is selected before choosing violation */}
+        {repetitionInsights.some((i) => i.totalPastCount > 0) &&
+          (!selectedDegree || !selectedProblem) && (
+            <div className="bg-amber-50/80 border border-amber-200 border-r-4 border-r-amber-500 rounded-xl p-3 text-xs md:text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  يوجد سجل مخالفات سابق في الأرشيف لـ:{' '}
+                  {repetitionInsights
+                    .filter((i) => i.totalPastCount > 0)
+                    .map(
+                      (i) =>
+                        `${i.student.name} (${i.totalPastCount} مخالفة سابقة)`
+                    )
+                    .join(' ، ')}
+                  . اختر نوع المخالفة لاقتراح الإجراء النظامي التالي تلقائياً.
+                </span>
+              </div>
+            </div>
+          )}
+
         {/* Additional Details */}
-        <div className="flex flex-col gap-1.5 pt-1">
+        <div className="flex flex-col gap-1.5 pt-1 min-w-0">
           <label className="font-bold text-[#27ae60] text-xs md:text-sm">
             تفاصيل إضافية عن الموقف (اختياري - ستُدمج مع وصف المشكلة الرسمي):
           </label>
@@ -399,7 +631,7 @@ export const BehaviorForm: React.FC<BehaviorFormProps> = ({
             onChange={(e) => setBehaviorDetails(e.target.value)}
             rows={3}
             placeholder="مثال: حدث ذلك أثناء حصة الرياضيات وتم سحب الجهاز منه..."
-            className="w-full p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all resize-y"
+            className="w-full max-w-full min-w-0 p-3 md:p-3.5 border border-[#b2ebf2] rounded-xl text-base md:text-sm bg-gray-50/70 focus:outline-none focus:border-[#16a085] focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all resize-y"
           />
         </div>
 

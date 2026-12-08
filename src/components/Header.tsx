@@ -24,24 +24,24 @@ export const Header: React.FC<HeaderProps> = ({ isSynced }) => {
   }, []);
 
   return (
-    <header className="bg-gradient-to-l from-[#27ae60] to-[#2980b9] text-white px-5 py-4 md:px-6 md:py-5 rounded-2xl mb-6 shadow-lg shadow-emerald-950/10 no-print">
+    <header className="bg-gradient-to-l from-[#27ae60] to-[#2980b9] text-white px-4 py-4 sm:px-5 md:px-6 md:py-5 rounded-2xl mb-6 shadow-lg shadow-emerald-950/10 no-print max-w-full overflow-hidden">
       <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
         {/* School & Counselor Info */}
-        <div className="text-center md:text-right shrink-0">
-          <h1 className="text-sm md:text-base lg:text-lg font-bold tracking-tight whitespace-nowrap leading-tight text-white">
+        <div className="text-center md:text-right min-w-0">
+          <h1 className="text-sm md:text-base lg:text-lg font-bold tracking-tight leading-tight text-white">
             مدرسة الجشة المتوسطة
           </h1>
-          <div className="text-[11px] md:text-xs text-emerald-100 flex items-center justify-center md:justify-start gap-1 font-medium whitespace-nowrap mt-0.5">
+          <div className="text-[11px] md:text-xs text-emerald-100 flex flex-wrap items-center justify-center md:justify-start gap-1 font-medium mt-0.5">
             <User className="w-3.5 h-3.5 opacity-90 shrink-0" />
-            <span className="whitespace-nowrap">الموجه الطلابي: عبدالهادي بن محمد المحسن</span>
+            <span>الموجه الطلابي: عبدالهادي بن محمد المحسن</span>
           </div>
         </div>
 
         {/* Center Title & Sync Bulb */}
-        <div className="flex items-center justify-center gap-2.5 text-base md:text-xl lg:text-2xl font-extrabold text-white text-center drop-shadow-sm whitespace-nowrap">
-          <span>نظام معالجة المشكلات السلوكية</span>
+        <div className="flex items-center justify-center gap-2 text-base sm:text-lg md:text-xl lg:text-2xl font-extrabold text-white text-center drop-shadow-sm min-w-0">
+          <span className="leading-snug">نظام معالجة المشكلات السلوكية</span>
           <div
-            className={`inline-flex items-center transition-all duration-300 cursor-help ${
+            className={`inline-flex items-center transition-all duration-300 cursor-help shrink-0 ${
               isSynced
                 ? 'text-emerald-300 drop-shadow-[0_0_12px_rgba(52,211,153,0.8)]'
                 : 'text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.7)]'
@@ -53,10 +53,10 @@ export const Header: React.FC<HeaderProps> = ({ isSynced }) => {
         </div>
 
         {/* Date Container */}
-        <div className="flex items-center justify-center md:justify-end shrink-0">
-          <div className="flex items-center gap-2 font-bold text-xs md:text-sm bg-white/15 px-4 py-2 rounded-full backdrop-blur-md border border-white/10 shadow-inner whitespace-nowrap">
+        <div className="flex items-center justify-center md:justify-end max-w-full">
+          <div className="flex items-center gap-2 font-bold text-xs md:text-sm bg-white/15 px-3.5 sm:px-4 py-2 rounded-full backdrop-blur-md border border-white/10 shadow-inner max-w-full">
             <Calendar className="w-4 h-4 text-emerald-200 shrink-0" />
-            <span id="currentDateDisplay" className="whitespace-nowrap">
+            <span id="currentDateDisplay" className="truncate">
               {currentDateStr || 'جارِ التحميل...'}
             </span>
           </div>

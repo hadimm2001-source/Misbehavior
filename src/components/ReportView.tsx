@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   FileCheck,
@@ -42,6 +42,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
     (procedures || []).map(() => true)
   );
 
+  useEffect(() => {
+    setCheckedProcs((procedures || []).map(() => true));
+  }, [procedures]);
+
   const toggleProc = (index: number) => {
     setCheckedProcs((prev) => {
       const copy = [...prev];
@@ -67,46 +71,20 @@ export const ReportView: React.FC<ReportViewProps> = ({
     openWhatsAppChat(student.phone || '', message);
   };
 
-  const handleExportPDF = () => {
-    const element = document.getElementById('report-container');
-    if (!element) return;
-
-    const stdName =
-      students.length > 1
-        ? 'مشكلة_جماعية'
-        : students[0]?.name.replace(/\s+/g, '_') || 'تقرير_سلوكي';
-
-    // Check if html2pdf is available globally
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const html2pdf = (window as any).html2pdf;
-    if (typeof html2pdf === 'function') {
-      const opt = {
-        margin: 0.3,
-        filename: `تقرير_${stdName}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          scrollY: 0,
-          windowWidth: document.documentElement.scrollWidth
-        },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf()
-        .set(opt)
-        .from(element)
-        .save()
-        .catch(() => {
-          window.print();
-        });
-    } else {
-      window.print();
-    }
+  // Direct in-page A4 RTL print without window.open()
+  const handleDirectPrint = () => {
+    document.body.classList.remove('print-mode-student-profile');
+    window.print();
   };
 
   const handleExportWord = () => {
     const stdName = students
-      .map((s) => `${s.name} (الصف: ${s.cls} - جوال ولي الأمر: ${formatPhoneDisplay(s.phone)})`)
+      .map(
+        (s) =>
+          `${s.name} (الصف: ${s.cls} - جوال ولي الأمر: ${formatPhoneDisplay(
+            s.phone
+          )})`
+      )
       .join(' <br> ');
     const stdClass = distinctClasses;
     const stdProblem = problem;
@@ -121,7 +99,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
       const bgColor = index % 2 === 0 ? '#ffffff' : '#f9fbfb';
       proceduresHTML += `<tr bgcolor="${bgColor}">
         <td style="border: 1px solid #b2ebf2; text-align: center; vertical-align: middle; padding: 10px; font-family: 'Tajawal', Tahoma, sans-serif; font-size: 10pt;">${checkSymbol}</td>
-        <td style="border: 1px solid #b2ebf2; text-align: center; font-weight: bold; color: #16a085; padding: 10px; font-family: 'Tajawal', Tahoma, sans-serif; font-size: 10pt;">الإجراء ${index + 1}</td>
+        <td style="border: 1px solid #b2ebf2; text-align: center; font-weight: bold; color: #16a085; padding: 10px; font-family: 'Tajawal', Tahoma, sans-serif; font-size: 10pt;">الإجراء ${
+          index + 1
+        }</td>
         <td style="border: 1px solid #b2ebf2; padding: 10px; color: #2c3e50; font-family: 'Tajawal', Tahoma, sans-serif; line-height: 1.6; font-size: 10pt;">${proc}</td>
       </tr>`;
     });
@@ -184,10 +164,15 @@ export const ReportView: React.FC<ReportViewProps> = ({
       <td style="border: none; width: 34%; font-size: 10pt;"><strong style="color: #16a085;">توقيع مدير المدرسة</strong><br><br><br>........................</td>
     </tr>
   </table>
+  <p style="text-align: center; margin-top: 24px; font-size: 9pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px;">
+    مدرسة الجشة المتوسطة — إعداد الموجه الطلابي: عبدالهادي المحسن
+  </p>
 </body>
 </html>`;
 
-    const blob = new Blob([wordHTML], { type: 'application/msword;charset=utf-8' });
+    const blob = new Blob([wordHTML], {
+      type: 'application/msword;charset=utf-8'
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -200,341 +185,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const generatePrintableHTML = () => {
-    const stdNames = students
-      .map((s) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:5px;">
-          <div><strong>${s.name}</strong> <span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:4px; font-size:11px; margin-right:6px; font-weight:600;">${s.cls}</span></div>
-          <div style="direction:ltr; font-family:monospace; font-size:12px; color:#334155; font-weight:bold;">${formatPhoneDisplay(s.phone)}</div>
-        </div>
-      `)
-      .join('');
-
-    let proceduresRows = '';
-    procedures.forEach((proc, index) => {
-      const isChecked = checkedProcs[index];
-      const checkSymbol = isChecked ? '&#9745;' : '&#9744;';
-      const checkColor = isChecked ? '#16a085' : '#94a3b8';
-      const rowBg = isChecked ? '#f0fdf4' : (index % 2 === 0 ? '#ffffff' : '#f8fafc');
-      proceduresRows += `
-        <tr style="background-color: ${rowBg};">
-          <td style="border: 1px solid #cbd5e1; text-align: center; vertical-align: middle; padding: 8px; font-size: 16px; color: ${checkColor}; font-weight: bold;">${checkSymbol}</td>
-          <td style="border: 1px solid #cbd5e1; text-align: center; padding: 8px; font-weight: bold; color: #16a085;">الإجراء ${index + 1}</td>
-          <td style="border: 1px solid #cbd5e1; padding: 8px 12px; color: #1e293b; line-height: 1.6;">${proc}</td>
-        </tr>
-      `;
-    });
-
-    return `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
-<head>
-  <meta charset="utf-8">
-  <title>تقرير دراسة حالة ومخالفة سلوكية - مدرسة الجشة المتوسطة</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Tajawal', Tahoma, Arial, sans-serif;
-      direction: rtl;
-      background: #ffffff;
-      color: #1e293b;
-      padding: 24px;
-      font-size: 13px;
-      line-height: 1.5;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    @page {
-      size: A4 portrait;
-      margin: 12mm 12mm 15mm 12mm;
-    }
-    @media print {
-      body { padding: 0; }
-      .no-print { display: none !important; }
-      tr { page-break-inside: avoid; }
-    }
-    .top-actions {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      padding: 12px 20px;
-      border-radius: 12px;
-      margin-bottom: 24px;
-      text-align: center;
-    }
-    .btn-print {
-      background: #16a085;
-      color: white;
-      border: none;
-      padding: 10px 24px;
-      font-weight: 700;
-      font-size: 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-family: inherit;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-    .btn-close {
-      background: #64748b;
-      color: white;
-      border: none;
-      padding: 10px 18px;
-      font-weight: 600;
-      font-size: 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .header-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #16a085;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-    }
-    .school-info {
-      font-size: 12px;
-      font-weight: bold;
-      line-height: 1.6;
-      color: #334155;
-      text-align: right;
-    }
-    .title-box {
-      text-align: center;
-    }
-    .title-box h1 {
-      font-size: 18px;
-      color: #16a085;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-    .title-box span {
-      font-size: 11px;
-      color: #64748b;
-      font-weight: 600;
-    }
-    .date-box {
-      font-size: 11px;
-      color: #64748b;
-      font-weight: bold;
-      text-align: left;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 16px;
-    }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-    th {
-      background-color: #f1f5f9;
-      color: #16a085;
-      font-weight: 700;
-    }
-    .section-title {
-      font-size: 12px;
-      font-weight: bold;
-      color: #16a085;
-      margin: 16px 0 8px 0;
-      border-bottom: 1px dashed #cbd5e1;
-      padding-bottom: 4px;
-    }
-    .signatures {
-      display: flex;
-      justify-content: space-between;
-      text-align: center;
-      margin-top: 35px;
-      padding-top: 10px;
-    }
-    .sig-block {
-      width: 30%;
-      font-size: 12px;
-      font-weight: bold;
-      color: #334155;
-    }
-    .sig-title {
-      color: #16a085;
-      margin-bottom: 25px;
-    }
-    .sig-dots {
-      color: #94a3b8;
-      font-family: monospace;
-    }
-  </style>
-</head>
-<body>
-  <div class="top-actions no-print">
-    <button class="btn-print" onclick="window.print()">🖨️ طباعة التقرير الآن (Ctrl + P)</button>
-    <button class="btn-close" onclick="window.close()">✖ إغلاق النافذة</button>
-  </div>
-
-  <div class="header-box">
-    <div class="school-info">
-      المملكة العربية السعودية<br>
-      وزارة التعليم<br>
-      إدارة التعليم بمحافظة الأحساء<br>
-      مدرسة الجشة المتوسطة
-    </div>
-    <div class="title-box">
-      <h1>تقرير معالجة مشكلة سلوكية</h1>
-      <span>وفق قواعد السلوك والمواظبة المعتمدة</span>
-    </div>
-    <div class="date-box">
-      التاريخ: ${todayStr}
-    </div>
-  </div>
-
-  <table>
-    <tbody>
-      <tr>
-        <th style="width: 25%; text-align: right;">بيانات الطلاب وأولياء الأمور</th>
-        <td>${stdNames}</td>
-      </tr>
-      <tr>
-        <th style="text-align: right;">الصف الدراسي</th>
-        <td><strong>${distinctClasses}</strong></td>
-      </tr>
-      <tr>
-        <th style="text-align: right;">وصف الموقف (المشكلة السلوكية)</th>
-        <td style="white-space: pre-line; line-height: 1.6;">${problem}</td>
-      </tr>
-      <tr>
-        <th style="background-color: #fee2e2; color: #991b1b; text-align: right;">درجة المخالفة</th>
-        <td style="background-color: #fef2f2; color: #b91c1c; font-weight: 800; font-size: 13px;">${degree}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="section-title">
-    الإجراءات التربوية والعلاجية المحددة للجميع:
-  </div>
-
-  <table>
-    <thead>
-      <tr style="background-color: #e2e8f0; color: #16a085;">
-        <th style="width: 50px; text-align: center;">المنفذ</th>
-        <th style="width: 90px; text-align: center;">الإجراء</th>
-        <th style="text-align: right;">وصف الإجراء التفصيلي</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${proceduresRows}
-    </tbody>
-  </table>
-
-  <div class="signatures">
-    <div class="sig-block">
-      <div class="sig-title">توقيع الطلاب المعنيين</div>
-      <div class="sig-dots">...................................</div>
-    </div>
-    <div class="sig-block">
-      <div class="sig-title">توقيع وكيل المدرسة</div>
-      <div class="sig-dots">...................................</div>
-    </div>
-    <div class="sig-block">
-      <div class="sig-title">توقيع مدير المدرسة</div>
-      <div class="sig-dots">...................................</div>
-    </div>
-  </div>
-
-  <script>
-    window.addEventListener('load', function() {
-      setTimeout(function() {
-        window.focus();
-        window.print();
-      }, 350);
-    });
-  </script>
-</body>
-</html>`;
-  };
-
-  const handlePrint = () => {
-    const printableHTML = generatePrintableHTML();
-
-    // Strategy 1: Open clean print tab/window (bypasses iframe sandbox, allows native print dialog)
-    let printWindow: Window | null = null;
-    try {
-      printWindow = window.open('', '_blank');
-    } catch (err) {
-      console.warn('window.open blocked:', err);
-    }
-
-    if (printWindow) {
-      try {
-        printWindow.document.open();
-        printWindow.document.write(printableHTML);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-          try {
-            printWindow?.print();
-          } catch {
-            // inside printWindow the script will also handle it
-          }
-        }, 400);
-        return;
-      } catch (err) {
-        console.warn('Failed writing to print window:', err);
-      }
-    }
-
-    // Strategy 2: Hidden iframe on current page
-    try {
-      let iframe = document.getElementById('report-print-frame') as HTMLIFrameElement | null;
-      if (!iframe) {
-        iframe = document.createElement('iframe');
-        iframe.id = 'report-print-frame';
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = 'none';
-        iframe.style.visibility = 'hidden';
-        document.body.appendChild(iframe);
-      }
-
-      const doc = iframe.contentWindow?.document || iframe.contentDocument;
-      if (doc) {
-        doc.open();
-        doc.write(printableHTML);
-        doc.close();
-
-        setTimeout(() => {
-          try {
-            iframe?.contentWindow?.focus();
-            iframe?.contentWindow?.print();
-          } catch (iframeErr) {
-            console.warn('Iframe print failed:', iframeErr);
-            window.print();
-          }
-        }, 400);
-        return;
-      }
-    } catch (err) {
-      console.warn('Iframe strategy failed:', err);
-    }
-
-    // Strategy 3: Standard window.print() fallback
-    try {
-      window.print();
-    } catch {
-      // Strategy 4: Fallback to PDF export if system print dialog is completely blocked
-      handleExportPDF();
-      onShowAlert('تم تنزيل ملف التقرير كـ PDF لطباعته مباشرة نظراً لقيود المتصفح على أمر الطباعة.');
-    }
-  };
-
   const handleWhatsAppClick = () => {
     const selectedProcs = procedures.filter((_, idx) => checkedProcs[idx]);
     if (selectedProcs.length === 0) {
@@ -545,7 +195,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   };
 
   return (
-    <div id="report-wrapper" className="mb-8 animate-fadeIn">
+    <div id="report-wrapper" className="mb-8 animate-fadeIn max-w-full">
       {/* Early Warning Panel */}
       {warnings.length > 0 && (
         <div
@@ -553,7 +203,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           className="bg-red-50/90 border-r-4 border-red-600 text-red-800 p-4 mb-5 rounded-xl shadow-xs no-print"
         >
           <div className="flex items-center gap-2 font-bold text-sm md:text-base mb-1">
-            <AlertTriangle className="w-5 h-5 text-red-600" />
+            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
             <span>🚨 إنذار مبكر لوجود مشكلات سابقة للطلاب:</span>
           </div>
           <ul
@@ -567,14 +217,15 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
       )}
 
-      {/* Official Report Card Document */}
+      {/* Official Report Card Document (A4 RTL Print Ready) */}
       <div
         id="report-container"
-        className="bg-white p-6 md:p-10 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative"
+        dir="rtl"
+        className="bg-white p-4 sm:p-6 md:p-10 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative font-['Tajawal']"
       >
         {/* Document Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-center border-b-2 border-[#16a085] pb-4 mb-6 gap-3">
-          <div className="text-right leading-snug font-bold text-xs md:text-sm text-gray-700">
+        <div className="report-print-header flex flex-col sm:flex-row justify-between items-center border-b-2 border-[#16a085] pb-4 mb-6 gap-3">
+          <div className="text-center sm:text-right leading-snug font-bold text-xs md:text-sm text-gray-700">
             المملكة العربية السعودية
             <br />
             وزارة التعليم
@@ -593,7 +244,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </span>
           </div>
 
-          <div className="text-left text-xs text-gray-500 font-medium">
+          <div className="text-center sm:text-left text-xs text-gray-600 font-bold">
             <span>التاريخ: {todayStr}</span>
           </div>
         </div>
@@ -606,27 +257,34 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <th className="border border-gray-300 bg-[#f0fbfc] text-[#16a085] p-3 text-right font-bold w-1/4">
                   بيانات الطلاب وأولياء الأمور
                 </th>
-                <td id="rep-name" className="border border-gray-300 p-3 text-gray-800">
+                <td
+                  id="rep-name"
+                  className="border border-gray-300 p-3 text-gray-800"
+                >
                   <div className="space-y-2">
                     {students.map((s, idx) => (
                       <div
                         key={idx}
                         className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-gray-50 border border-gray-200"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-gray-900 text-sm">{s.name}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-gray-900 text-sm">
+                            {s.name}
+                          </span>
                           <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-medium">
                             {s.cls}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div
                             className="flex items-center gap-1 text-xs font-mono bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700"
                             dir="ltr"
                           >
-                            <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="font-bold">{formatPhoneDisplay(s.phone)}</span>
+                            <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span className="font-bold">
+                              {formatPhoneDisplay(s.phone)}
+                            </span>
                           </div>
 
                           <button
@@ -648,7 +306,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <th className="border border-gray-300 bg-[#f0fbfc] text-[#16a085] p-3 text-right font-bold">
                   الصف
                 </th>
-                <td id="rep-class" className="border border-gray-300 p-3 text-gray-800">
+                <td
+                  id="rep-class"
+                  className="border border-gray-300 p-3 text-gray-800 font-bold"
+                >
                   {distinctClasses}
                 </td>
               </tr>
@@ -656,7 +317,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <th className="border border-gray-300 bg-[#f0fbfc] text-[#16a085] p-3 text-right font-bold">
                   وصف الموقف (المشكلة)
                 </th>
-                <td id="rep-problem" className="border border-gray-300 p-3 text-gray-800 whitespace-pre-line leading-relaxed">
+                <td
+                  id="rep-problem"
+                  className="border border-gray-300 p-3 text-gray-800 whitespace-pre-line leading-relaxed"
+                >
                   {problem}
                 </td>
               </tr>
@@ -664,7 +328,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 <th className="border border-gray-300 bg-[#ffebee] text-red-800 p-3 text-right font-bold">
                   درجة المخالفة
                 </th>
-                <td id="rep-degree" className="border border-gray-300 p-3 font-extrabold text-red-700 bg-red-50/40">
+                <td
+                  id="rep-degree"
+                  className="border border-gray-300 p-3 font-extrabold text-red-700 bg-red-50/40"
+                >
                   {degree}
                 </td>
               </tr>
@@ -708,8 +375,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleProc(index)}
-                        className="w-4 h-4 cursor-pointer accent-[#16a085]"
+                        className="w-4 h-4 cursor-pointer accent-[#16a085] no-print"
                       />
+                      <span className="print-only-inline font-bold text-base text-[#16a085]">
+                        {isChecked ? '☑' : '☐'}
+                      </span>
                     </td>
                     <td className="border border-gray-300 p-2.5 text-center font-bold text-[#16a085]">
                       الإجراء {index + 1}
@@ -725,7 +395,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Signatures */}
-        <div className="grid grid-cols-3 gap-4 text-center mt-10 pt-4 text-xs md:text-sm font-bold text-gray-700">
+        <div className="grid grid-cols-3 gap-3 sm:gap-4 text-center mt-10 pt-4 text-xs md:text-sm font-bold text-gray-700">
           <div>
             <div className="text-[#16a085] mb-6">توقيع الطلاب المعنيين</div>
             <div className="text-gray-400 font-mono">......................</div>
@@ -739,6 +409,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <div className="text-gray-400 font-mono">......................</div>
           </div>
         </div>
+
+        {/* Fixed A4 Print Footer */}
+        <div className="print-fixed-footer">
+          مدرسة الجشة المتوسطة — إعداد الموجه الطلابي: عبدالهادي المحسن
+        </div>
       </div>
 
       {/* Buttons Container */}
@@ -749,18 +424,19 @@ export const ReportView: React.FC<ReportViewProps> = ({
             onClick={onSaveToArchive}
             className="flex-1 min-w-[200px] bg-[#27ae60] hover:bg-[#219653] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
           >
-            <FileCheck className="w-5 h-5" />
+            <FileCheck className="w-5 h-5 shrink-0" />
             <span>✅ الحفظ والأرشفة في سجل الطلاب</span>
           </button>
         )}
 
         <button
           id="btnExportPDF"
-          onClick={handleExportPDF}
-          className="flex-1 min-w-[130px] bg-[#e74c3c] hover:bg-[#c0392b] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+          onClick={handleDirectPrint}
+          className="flex-1 min-w-[140px] bg-[#e74c3c] hover:bg-[#c0392b] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+          title="طباعة أو حفظ كملف PDF بمقاس A4 واتجاه RTL"
         >
-          <FileText className="w-5 h-5" />
-          <span>تصدير PDF</span>
+          <FileText className="w-5 h-5 shrink-0" />
+          <span>طباعة / حفظ PDF (A4)</span>
         </button>
 
         <button
@@ -768,7 +444,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           onClick={handleExportWord}
           className="flex-1 min-w-[130px] bg-[#2980b9] hover:bg-[#2471a3] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
         >
-          <FileCode className="w-5 h-5" />
+          <FileCode className="w-5 h-5 shrink-0" />
           <span>تصدير Word</span>
         </button>
 
@@ -777,17 +453,17 @@ export const ReportView: React.FC<ReportViewProps> = ({
           onClick={handleWhatsAppClick}
           className="flex-1 min-w-[200px] bg-[#25d366] hover:bg-[#128c7e] text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
         >
-          <Send className="w-5 h-5" />
+          <Send className="w-5 h-5 shrink-0" />
           <span>الرسالة الرسمية للواتساب</span>
         </button>
 
         <button
           id="btnPrintReport"
-          onClick={handlePrint}
+          onClick={handleDirectPrint}
           className="bg-gray-700 hover:bg-gray-800 text-white py-3.5 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
-          title="طباعة التقرير مباشرة"
+          title="طباعة التقرير مباشرة داخل الصفحة"
         >
-          <Printer className="w-5 h-5" />
+          <Printer className="w-5 h-5 shrink-0" />
           <span>طباعة</span>
         </button>
       </div>
