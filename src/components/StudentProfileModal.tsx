@@ -9,11 +9,15 @@ import {
   AlertTriangle,
   CheckCircle2,
   ArrowUpDown,
-  Eye
+  Eye,
+  FileSignature,
+  MailCheck,
+  Users
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { formatPhoneDisplay, openWhatsAppChat } from '../utils/phoneUtils.ts';
 import { extractBaseProblem, getSuggestedNextProcedure } from './ProceduresModal.tsx';
+import { OfficialFormType } from './OfficialFormsModal.tsx';
 
 interface StudentProfileModalProps {
   isOpen: boolean;
@@ -24,6 +28,7 @@ interface StudentProfileModalProps {
   allStudents: Student[];
   onClose: () => void;
   onViewProcedures?: (record: ArchiveRecord) => void;
+  onOpenOfficialForm?: (record: ArchiveRecord, formType: OfficialFormType) => void;
 }
 
 export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
@@ -34,7 +39,8 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   archive = [],
   allStudents = [],
   onClose,
-  onViewProcedures
+  onViewProcedures,
+  onOpenOfficialForm
 }) => {
   const [sortAsc, setSortAsc] = useState<boolean>(true);
 
@@ -252,9 +258,63 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 </span>
               </div>
             </div>
+            {/* Quick Official Forms Bar for Latest Record */}
+            {onOpenOfficialForm && studentInfo.chronologicalAsc.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-emerald-200/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold text-[#16a085] flex items-center gap-1.5">
+                  <FileSignature className="w-4 h-4" />
+                  <span>النماذج الرسمية الجاهزة للطباعة (A4):</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenOfficialForm(
+                        studentInfo.chronologicalAsc[
+                          studentInfo.chronologicalAsc.length - 1
+                        ],
+                        'pledge'
+                      )
+                    }
+                    className="bg-white hover:bg-emerald-50 text-[#16a085] border border-emerald-300 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <FileSignature className="w-3.5 h-3.5" />
+                    <span>تعهد خطي للطالب</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenOfficialForm(
+                        studentInfo.chronologicalAsc[
+                          studentInfo.chronologicalAsc.length - 1
+                        ],
+                        'summons'
+                      )
+                    }
+                    className="bg-white hover:bg-cyan-50 text-[#2980b9] border border-[#b2ebf2] px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <MailCheck className="w-3.5 h-3.5" />
+                    <span>استدعاء ولي أمر</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenOfficialForm(
+                        studentInfo.chronologicalAsc[
+                          studentInfo.chronologicalAsc.length - 1
+                        ],
+                        'referral'
+                      )
+                    }
+                    className="bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>إحالة للجنة التوجيه</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-
-          {/* Sort Bar */}
           {studentInfo.totalCount > 0 && (
             <div className="flex items-center justify-between mb-2.5 shrink-0 text-xs">
               <span className="font-bold text-gray-600 flex items-center gap-1.5">
@@ -302,16 +362,29 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                         </span>
                       </div>
 
-                      {onViewProcedures && (
-                        <button
-                          type="button"
-                          onClick={() => onViewProcedures(rec)}
-                          className="bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>كامل الإجراءات</span>
-                        </button>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {onOpenOfficialForm && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenOfficialForm(rec, 'pledge')}
+                            className="bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                            title="طباعة النماذج الرسمية لهذه المخالفة (تعهد / استدعاء / إحالة)"
+                          >
+                            <FileSignature className="w-3.5 h-3.5" />
+                            <span>النماذج الرسمية</span>
+                          </button>
+                        )}
+                        {onViewProcedures && (
+                          <button
+                            type="button"
+                            onClick={() => onViewProcedures(rec)}
+                            className="bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>كامل الإجراءات</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <p className="text-xs sm:text-sm font-bold text-[#2c3e50] whitespace-pre-line leading-relaxed mb-2">

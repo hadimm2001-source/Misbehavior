@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Header } from './components/Header.tsx';
 import { BehaviorForm } from './components/BehaviorForm.tsx';
 import { ReportView } from './components/ReportView.tsx';
@@ -13,6 +13,26 @@ import { WhatsAppModal } from './components/WhatsAppModal.tsx';
 import { AddStudentModal } from './components/AddStudentModal.tsx';
 import { StudentDirectoryModal } from './components/StudentDirectoryModal.tsx';
 import { StudentProfileModal } from './components/StudentProfileModal.tsx';
+import {
+  OfficialFormsModal,
+  OfficialFormType
+} from './components/OfficialFormsModal.tsx';
+import {
+  LoginScreen,
+  AuthSessionProfile
+} from './components/LoginScreen.tsx';
+import {
+  auth,
+  isFirebaseConfigured,
+  subscribeMisbehaviorRecords,
+  subscribeCustomStudents,
+  uploadRecordsToFirestore,
+  deleteRecordFromFirestore,
+  saveCustomStudentToFirestore,
+  deleteCustomStudentFromFirestore,
+  signOut,
+  signInAnonymously
+} from './firebase.ts';
 import { parseStudentsData, normalizeClass } from './data/students.ts';
 import { violationsDatabase } from './data/violations.ts';
 import {
@@ -22,7 +42,61 @@ import {
   ViolationDegreeType
 } from './types.ts';
 
+const AUTH_SESSION_STORAGE_KEY = 'misbehavior_auth_session_v1';
+
+function normalizeArchiveCounts(records: ArchiveRecord[]): ArchiveRecord[] {
+  const asc = [...records].sort(
+    (a, b) => (a.timestamp || 0) - (b.timestamp || 0)
+  );
+  const counts = new Map<string, number>();
+  const updated = asc.map((rec) => {
+    const key = rec.name.trim();
+    const next = (counts.get(key) || 0) + 1;
+    counts.set(key, next);
+    return { ...rec, count: next };
+  });
+  return updated.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+}
+
 export default function App() {
+  // Authentication session state (protects student privacy)
+  const [authSession, setAuthSession] = useState<AuthSessionProfile | null>(
+    () => {
+      try {
+        const saved = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch {
+        // ignore
+      }
+      return null;
+    }
+  );
+
+  const handleAuthenticated = (profile: AuthSessionProfile) => {
+    setAuthSession(profile);
+    try {
+      localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleLogout = async () => {
+    setAuthSession(null);
+    try {
+      localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    if (isFirebaseConfigured && auth) {
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   // Parse base student and class database
   const { students: baseStudents, classMap: baseClassMap } = useMemo(
     () => parseStudentsData(),
@@ -42,7 +116,6 @@ export default function App() {
     return [];
   });
 
-  // Save custom students when updated
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -89,7 +162,15 @@ export default function App() {
     }
   );
 
-  // Current Generated Report State
+  // Cloud sync state
+  const [cloudConnected, setCloudConnected] = useState<boolean>(false);
+  const [cloudRecordIds, setCloudRecordIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [isUploadingCloud, setIsUploadingCloud] = useState<boolean>(false);
+  const deletedIdsRef = useRef<Set<string>>(new Set());
+
+  // Current Generated Report State (or Semester Summary Report)
   const [currentReport, setCurrentReport] = useState<{
     students: SelectedStudent[];
     degree: ViolationDegreeType;
@@ -97,6 +178,7 @@ export default function App() {
     procedures: string[];
     warnings: string[];
     isSaved: boolean;
+    isSemesterSummaryOnly?: boolean;
   } | null>(null);
 
   // Modal States
@@ -112,10 +194,23 @@ export default function App() {
   const [activeProcedureRecord, setActiveProcedureRecord] =
     useState<ArchiveRecord | null>(null);
 
-  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
-  const [selectedProceduresForWA, setSelectedProceduresForWA] = useState<
-    string[]
-  >([]);
+  // Smart WhatsApp Modal State (works from both ReportView and ArchiveTable)
+  const [whatsAppState, setWhatsAppState] = useState<{
+    isOpen: boolean;
+    students: SelectedStudent[];
+    degree: string;
+    problemDesc: string;
+    selectedProcedures: string[];
+    dateStr?: string;
+    explicitCount?: number;
+    isAlreadySavedRecord?: boolean;
+  }>({
+    isOpen: false,
+    students: [],
+    degree: '',
+    problemDesc: '',
+    selectedProcedures: []
+  });
 
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
   const [isDirectoryModalOpen, setIsDirectoryModalOpen] = useState(false);
@@ -130,10 +225,19 @@ export default function App() {
     name: null
   });
 
-  // Sync state (local storage is always ready and syncing)
+  const [officialFormState, setOfficialFormState] = useState<{
+    isOpen: boolean;
+    record: ArchiveRecord | null;
+    formType: OfficialFormType;
+  }>({
+    isOpen: false,
+    record: null,
+    formType: 'pledge'
+  });
+
   const isSynced = true;
 
-  // Persist archive updates
+  // Automatic localStorage backup on every archive update
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -144,6 +248,147 @@ export default function App() {
       // ignore
     }
   }, [behaviorArchive]);
+
+  // Real-time Firestore Subscription (onSnapshot) on independent 'misbehavior_records'
+  useEffect(() => {
+    if (!authSession || !isFirebaseConfigured) {
+      setCloudConnected(false);
+      return undefined;
+    }
+
+    let unsubRecords: (() => void) | undefined;
+    let unsubStudents: (() => void) | undefined;
+    let cancelled = false;
+
+    const startSubscriptions = async () => {
+      if (auth && !auth.currentUser) {
+        try {
+          await signInAnonymously(auth);
+        } catch {
+          // proceed even if anonymous auth is disabled
+        }
+      }
+      if (cancelled) return;
+
+      unsubRecords = subscribeMisbehaviorRecords(
+        (cloudRecords) => {
+          setCloudConnected(true);
+          const incomingIds = new Set(cloudRecords.map((r) => r.id));
+          setCloudRecordIds(incomingIds);
+
+          // Non-destructive merge: keep any unsynced local records safe alongside cloud records
+          setBehaviorArchive((prevLocal) => {
+            const mergedMap = new Map<string, ArchiveRecord>();
+            cloudRecords.forEach((rec) => {
+              if (!deletedIdsRef.current.has(rec.id)) {
+                mergedMap.set(rec.id, rec);
+              }
+            });
+            prevLocal.forEach((localRec) => {
+              if (
+                !mergedMap.has(localRec.id) &&
+                !deletedIdsRef.current.has(localRec.id)
+              ) {
+                mergedMap.set(localRec.id, localRec);
+              }
+            });
+            return normalizeArchiveCounts(Array.from(mergedMap.values()));
+          });
+        },
+        () => {
+          setCloudConnected(false);
+        }
+      );
+
+      unsubStudents = subscribeCustomStudents((cloudStudents) => {
+        if (cloudStudents.length === 0) return;
+        setCustomStudents((prev) => {
+          const existingNames = new Set(
+            [...baseStudents, ...prev].map((s) => s.name.trim())
+          );
+          const additions = cloudStudents.filter(
+            (s) => !existingNames.has(s.name.trim())
+          );
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      });
+    };
+
+    startSubscriptions();
+
+    return () => {
+      cancelled = true;
+      unsubRecords?.();
+      unsubStudents?.();
+    };
+  }, [authSession, baseStudents]);
+
+  // Count how many local records haven't been synced to cloud yet
+  const unsyncedLocalCount = useMemo(() => {
+    if (!cloudConnected) return behaviorArchive.length;
+    return behaviorArchive.filter((r) => !cloudRecordIds.has(r.id)).length;
+  }, [behaviorArchive, cloudRecordIds, cloudConnected]);
+
+  // 1-Click Migrate / Upload Local Records to Cloud Firestore
+  const handleUploadLocalToCloud = async () => {
+    if (!isFirebaseConfigured) {
+      setAlertModal({
+        isOpen: true,
+        message:
+          '⚠️ لم يتم إعداد مفاتيح مشروع Firebase في هذا المتصفح بعد. سجلاتك محفوظة بأمان تام في التخزين المحلي (LocalStorage) ويمكنك تصديرها كنسخة JSON.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    if (behaviorArchive.length === 0 && customStudents.length === 0) {
+      setAlertModal({
+        isOpen: true,
+        message: 'لا توجد سجلات محلية حالياً لرفعها إلى السحابة.',
+        type: 'info'
+      });
+      return;
+    }
+
+    setIsUploadingCloud(true);
+    try {
+      if (auth && !auth.currentUser) {
+        try {
+          await signInAnonymously(auth);
+        } catch {
+          // ignore
+        }
+      }
+
+      const uploadedCount = await uploadRecordsToFirestore(behaviorArchive);
+      for (const std of customStudents) {
+        await saveCustomStudentToFirestore(std);
+      }
+
+      setCloudConnected(true);
+      setAlertModal({
+        isOpen: true,
+        message: `☁️✅ تم رفع ومزامنة <b>(${uploadedCount})</b> سجل مخالفة${
+          customStudents.length > 0
+            ? ` و <b>(${customStudents.length})</b> طلاب مضافين`
+            : ''
+        } إلى سحابة Firestore (<b>misbehavior_records</b>) بنجاح دون فقدان أي سجل!`,
+        type: 'success'
+      });
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      setAlertModal({
+        isOpen: true,
+        message:
+          code === 'permission-denied'
+            ? '⚠️ تعذر الكتابة في Firestore بسبب صلاحيات القواعد (Security Rules). يرجى إضافة صلاحية المجموعة المستقلة <b>misbehavior_records</b> في لوحة Firebase (موجودة في ملف firestore.rules). بياناتك المحلية محفوظة بالكامل.'
+            : '⚠️ تعذر الاتصال بالسحابة حالياً. جميع سجلاتك محفوظة بأمان في الذاكرة المحلية ويمكنك إعادة المحاولة لاحقاً.',
+        type: 'warning'
+      });
+    } finally {
+      setIsUploadingCloud(false);
+    }
+  };
 
   // Handlers for Group Selection
   const handleAddStudent = (name: string, cls: string, phone?: string) => {
@@ -156,7 +401,6 @@ export default function App() {
     );
   };
 
-  // Open cumulative behavioral profile for a student
   const handleOpenStudentProfile = (
     name: string,
     cls?: string,
@@ -167,6 +411,21 @@ export default function App() {
       name,
       cls,
       phone
+    });
+  };
+
+  const handleOpenOfficialForm = (
+    record: ArchiveRecord,
+    formType: OfficialFormType = 'pledge'
+  ) => {
+    const std = allStudents.find((s) => s.name.trim() === record.name.trim());
+    setOfficialFormState({
+      isOpen: true,
+      record: {
+        ...record,
+        phone: record.phone || std?.phone || ''
+      },
+      formType
     });
   };
 
@@ -188,6 +447,7 @@ export default function App() {
     }
 
     setCustomStudents((prev) => [...prev, newStudent]);
+    saveCustomStudentToFirestore(newStudent).catch(() => undefined);
     setIsAddStudentModalOpen(false);
 
     if (addToSelected) {
@@ -214,9 +474,10 @@ export default function App() {
   const handleDeleteCustomStudent = (studentName: string) => {
     setCustomStudents((prev) => prev.filter((s) => s.name !== studentName));
     setSelectedStudents((prev) => prev.filter((s) => s.name !== studentName));
+    deleteCustomStudentFromFirestore(studentName).catch(() => undefined);
   };
 
-  // Generate Report Handler
+  // Generate Incident Report Handler
   const handleGenerateReport = (
     degree: ViolationDegreeType,
     problemSelected: string,
@@ -263,7 +524,8 @@ export default function App() {
       problem: fullProblemDescription,
       procedures,
       warnings,
-      isSaved: false
+      isSaved: false,
+      isSemesterSummaryOnly: false
     });
 
     setTimeout(() => {
@@ -274,23 +536,43 @@ export default function App() {
     }, 100);
   };
 
-  // Save current report to archive
+  // Open standalone Semester Statistical Report for Principal
+  const handleOpenSemesterReport = () => {
+    setCurrentReport({
+      students: [],
+      degree: 'الدرجة الأولى',
+      problem: '',
+      procedures: [],
+      warnings: [],
+      isSaved: true,
+      isSemesterSummaryOnly: true
+    });
+
+    setTimeout(() => {
+      const element = document.getElementById('report-wrapper');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 100);
+  };
+
+  // Save current report to archive (LocalStorage + Firestore real-time)
   const handleSaveToArchive = () => {
-    if (!currentReport) return;
+    if (!currentReport || currentReport.isSemesterSummaryOnly) return;
 
     const todayStr = new Date().toLocaleDateString('ar-SA');
     const timestamp = Date.now();
 
     const newRecords: ArchiveRecord[] = currentReport.students.map(
-      (student) => {
+      (student, idx) => {
         const pastCount = behaviorArchive.filter(
           (r) => r.name.trim() === student.name.trim()
         ).length;
 
         return {
-          id: `${timestamp}-${Math.random().toString(36).substring(2, 7)}`,
+          id: `${timestamp + idx}-${Math.random().toString(36).substring(2, 7)}`,
           date: todayStr,
-          timestamp,
+          timestamp: timestamp + idx,
           name: student.name,
           cls: student.cls,
           problem: currentReport.problem,
@@ -302,20 +584,30 @@ export default function App() {
       }
     );
 
-    setBehaviorArchive((prev) => [...newRecords, ...prev]);
+    setBehaviorArchive((prev) =>
+      normalizeArchiveCounts([...newRecords, ...prev])
+    );
     setCurrentReport((prev) => (prev ? { ...prev, isSaved: true } : null));
+
+    // Sync immediately to Firestore in background
+    uploadRecordsToFirestore(newRecords).catch(() => undefined);
 
     setAlertModal({
       isOpen: true,
-      message:
-        '✅ تم اعتماد المشكلة وحفظها بنجاح في سجلات جميع الطلاب المحددين بالأرشيف!',
+      message: cloudConnected
+        ? '✅☁️ تم اعتماد المشكلة وحفظها فوراً في الأرشيف المحلي ومزامنتها سحابياً عبر جميع الأجهزة!'
+        : '✅ تم اعتماد المشكلة وحفظها بنجاح في سجلات جميع الطلاب المحددين بالأرشيف!',
       type: 'success'
     });
   };
 
-  // Delete record from archive
+  // Delete record from archive (Local + Firestore)
   const handleDeleteRecord = (id: string) => {
-    setBehaviorArchive((prev) => prev.filter((r) => r.id !== id));
+    deletedIdsRef.current.add(id);
+    setBehaviorArchive((prev) =>
+      normalizeArchiveCounts(prev.filter((r) => r.id !== id))
+    );
+    deleteRecordFromFirestore(id).catch(() => undefined);
   };
 
   // Export full JSON backup (Archive + Custom Students)
@@ -412,6 +704,8 @@ export default function App() {
           }));
 
         let addedRecordsCount = 0;
+        const newlyAddedForCloud: ArchiveRecord[] = [];
+
         setBehaviorArchive((prev) => {
           const existingMap = new Map<string, ArchiveRecord>();
           const signatureSet = new Set<string>();
@@ -429,25 +723,16 @@ export default function App() {
               existingMap.set(rec.id, rec);
               signatureSet.add(sig);
               addedRecordsCount += 1;
+              newlyAddedForCloud.push(rec);
             }
           });
 
-          // Recalculate chronological counts per student accurately & sort newest first
-          const mergedAsc = Array.from(existingMap.values()).sort(
-            (a, b) => (a.timestamp || 0) - (b.timestamp || 0)
-          );
-          const runningCounts = new Map<string, number>();
-          const normalized = mergedAsc.map((rec) => {
-            const key = rec.name.trim();
-            const nextCnt = (runningCounts.get(key) || 0) + 1;
-            runningCounts.set(key, nextCnt);
-            return { ...rec, count: nextCnt };
-          });
-
-          return normalized.sort(
-            (a, b) => (b.timestamp || 0) - (a.timestamp || 0)
-          );
+          return normalizeArchiveCounts(Array.from(existingMap.values()));
         });
+
+        if (newlyAddedForCloud.length > 0) {
+          uploadRecordsToFirestore(newlyAddedForCloud).catch(() => undefined);
+        }
 
         let addedStudentsCount = 0;
         if (incomingCustomStudentsRaw.length > 0) {
@@ -482,6 +767,7 @@ export default function App() {
                 existingNames.add(s.name);
                 toAdd.push(s);
                 addedStudentsCount += 1;
+                saveCustomStudentToFirestore(s).catch(() => undefined);
               }
             });
             return [...prev, ...toAdd];
@@ -509,9 +795,40 @@ export default function App() {
     reader.readAsText(file, 'utf-8');
   };
 
-  const handleOpenWhatsAppModal = (selectedProcs: string[]) => {
-    setSelectedProceduresForWA(selectedProcs);
-    setIsWhatsAppModalOpen(true);
+  // Open Smart WhatsApp Modal from ReportView
+  const handleOpenWhatsAppFromReport = (
+    selectedProcs: string[],
+    targetStudents?: SelectedStudent[]
+  ) => {
+    if (!currentReport) return;
+    setWhatsAppState({
+      isOpen: true,
+      students:
+        targetStudents && targetStudents.length > 0
+          ? targetStudents
+          : currentReport.students,
+      degree: currentReport.degree,
+      problemDesc: currentReport.problem,
+      selectedProcedures: selectedProcs,
+      isAlreadySavedRecord: currentReport.isSaved
+    });
+  };
+
+  // Open Smart WhatsApp Modal from ArchiveTable row
+  const handleOpenWhatsAppFromArchive = (
+    record: ArchiveRecord,
+    phone: string
+  ) => {
+    setWhatsAppState({
+      isOpen: true,
+      students: [{ name: record.name, cls: record.cls, phone }],
+      degree: record.degree,
+      problemDesc: record.problem,
+      selectedProcedures: record.procedures || [],
+      dateStr: record.date,
+      explicitCount: record.count,
+      isAlreadySavedRecord: true
+    });
   };
 
   const showAlert = (message: string) => {
@@ -522,11 +839,24 @@ export default function App() {
     });
   };
 
+  // Privacy Protection Gate
+  if (!authSession) {
+    return <LoginScreen onAuthenticated={handleAuthenticated} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#f0fbfc] text-[#2c3e50] p-3 sm:p-4 md:p-6 font-['Tajawal'] max-w-full overflow-x-hidden flex flex-col">
       <div className="max-w-5xl w-full mx-auto flex-1">
         {/* Header */}
-        <Header isSynced={isSynced} />
+        <Header
+          isSynced={isSynced}
+          cloudConnected={cloudConnected}
+          isUploadingCloud={isUploadingCloud}
+          unsyncedCount={unsyncedLocalCount}
+          currentUser={authSession}
+          onUploadLocalToCloud={handleUploadLocalToCloud}
+          onLogout={handleLogout}
+        />
 
         {/* Behavior Registration Form */}
         <BehaviorForm
@@ -543,7 +873,7 @@ export default function App() {
           onOpenStudentProfile={handleOpenStudentProfile}
         />
 
-        {/* Active Report View (if generated) */}
+        {/* Active Report View (Incident Report + SVG Charts OR Semester Summary Report) */}
         {currentReport && (
           <ReportView
             students={currentReport.students}
@@ -552,9 +882,12 @@ export default function App() {
             procedures={currentReport.procedures}
             warnings={currentReport.warnings}
             isSaved={currentReport.isSaved}
+            archive={behaviorArchive}
+            isSemesterSummaryOnly={currentReport.isSemesterSummaryOnly}
             onSaveToArchive={handleSaveToArchive}
-            onOpenWhatsApp={handleOpenWhatsAppModal}
+            onOpenWhatsApp={handleOpenWhatsAppFromReport}
             onShowAlert={showAlert}
+            onCloseReport={() => setCurrentReport(null)}
           />
         )}
 
@@ -566,6 +899,10 @@ export default function App() {
           onViewProcedures={(record) => setActiveProcedureRecord(record)}
           onDeleteRecord={handleDeleteRecord}
           onOpenStudentProfile={handleOpenStudentProfile}
+          onOpenOfficialForm={handleOpenOfficialForm}
+          onOpenSmartWhatsAppForRecord={handleOpenWhatsAppFromArchive}
+          onOpenSemesterReport={handleOpenSemesterReport}
+          onUploadLocalToCloud={handleUploadLocalToCloud}
           onExportBackup={handleExportBackup}
           onRestoreBackup={handleRestoreBackup}
         />
@@ -615,6 +952,26 @@ export default function App() {
             setStudentProfileState((prev) => ({ ...prev, isOpen: false }))
           }
           onViewProcedures={(record) => setActiveProcedureRecord(record)}
+          onOpenOfficialForm={(record, formType) =>
+            handleOpenOfficialForm(record, formType)
+          }
+        />
+
+        <OfficialFormsModal
+          isOpen={officialFormState.isOpen}
+          record={officialFormState.record}
+          initialFormType={officialFormState.formType}
+          studentTotalViolations={
+            officialFormState.record
+              ? behaviorArchive.filter(
+                  (r) =>
+                    r.name.trim() === officialFormState.record!.name.trim()
+                ).length
+              : undefined
+          }
+          onClose={() =>
+            setOfficialFormState((prev) => ({ ...prev, isOpen: false }))
+          }
         />
 
         <ProceduresModal
@@ -623,17 +980,21 @@ export default function App() {
           onClose={() => setActiveProcedureRecord(null)}
         />
 
-        {currentReport && (
-          <WhatsAppModal
-            isOpen={isWhatsAppModalOpen}
-            students={currentReport.students}
-            allStudentsData={allStudents}
-            degree={currentReport.degree}
-            problemDesc={currentReport.problem}
-            selectedProcedures={selectedProceduresForWA}
-            onClose={() => setIsWhatsAppModalOpen(false)}
-          />
-        )}
+        <WhatsAppModal
+          isOpen={whatsAppState.isOpen}
+          students={whatsAppState.students}
+          allStudentsData={allStudents}
+          archive={behaviorArchive}
+          degree={whatsAppState.degree}
+          problemDesc={whatsAppState.problemDesc}
+          selectedProcedures={whatsAppState.selectedProcedures}
+          dateStr={whatsAppState.dateStr}
+          explicitCount={whatsAppState.explicitCount}
+          isAlreadySavedRecord={whatsAppState.isAlreadySavedRecord}
+          onClose={() =>
+            setWhatsAppState((prev) => ({ ...prev, isOpen: false }))
+          }
+        />
       </div>
     </div>
   );

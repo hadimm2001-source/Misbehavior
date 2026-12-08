@@ -8,6 +8,15 @@ export default defineConfig({
   base: '/Misbehavior/',
   build: {
     chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          xlsx: ['xlsx'],
+        },
+      },
+    },
   },
   resolve: {
     alias: {

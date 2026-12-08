@@ -92,17 +92,18 @@ input[type="date"] {
   }
 
   /* Default Print Mode: Active Incident Report (ReportView.tsx) */
-  body:not(.print-mode-student-profile) #student-profile-print-sheet {
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) #student-profile-print-sheet,
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) #official-form-print-sheet {
     display: none !important;
   }
 
-  body:not(.print-mode-student-profile) #report-wrapper {
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) #report-wrapper {
     display: block !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
-  body:not(.print-mode-student-profile) #report-container {
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) #report-container {
     border: none !important;
     box-shadow: none !important;
     padding: 0 0 14mm 0 !important;
@@ -111,13 +112,13 @@ input[type="date"] {
     background: #ffffff !important;
   }
 
-  body:not(.print-mode-student-profile) .report-print-header {
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) .report-print-header {
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
   }
 
-  body:not(.print-mode-student-profile) #report-container .print-fixed-footer {
+  body:not(.print-mode-student-profile):not(.print-mode-official-form) #report-container .print-fixed-footer {
     display: block !important;
     position: fixed;
     bottom: 0;
@@ -133,7 +134,8 @@ input[type="date"] {
   }
 
   /* Student Profile Case Report Print Mode */
-  body.print-mode-student-profile #report-wrapper {
+  body.print-mode-student-profile #report-wrapper,
+  body.print-mode-student-profile #official-form-print-sheet {
     display: none !important;
   }
 
@@ -146,6 +148,35 @@ input[type="date"] {
   }
 
   body.print-mode-student-profile #student-profile-print-sheet .print-fixed-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 5px;
+    background: #ffffff;
+  }
+
+  /* Official Forms Print Mode (Pledge / Summons / Committee Referral) */
+  body.print-mode-official-form #report-wrapper,
+  body.print-mode-official-form #student-profile-print-sheet {
+    display: none !important;
+  }
+
+  body.print-mode-official-form #official-form-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 0 14mm 0 !important;
+    background: #ffffff !important;
+  }
+
+  body.print-mode-official-form #official-form-print-sheet .print-fixed-footer {
     display: block !important;
     position: fixed;
     bottom: 0;

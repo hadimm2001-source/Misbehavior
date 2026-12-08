@@ -14,16 +14,16 @@ import {
   Download,
   Upload,
   Calendar,
-  RotateCcw
+  RotateCcw,
+  FileSignature,
+  CloudUpload,
+  PieChart
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { normalizeClass } from '../data/students.ts';
-import {
-  formatPhoneDisplay,
-  createWhatsAppOfficialMessage,
-  openWhatsAppChat
-} from '../utils/phoneUtils.ts';
+import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
 import { extractBaseProblem } from './ProceduresModal.tsx';
+import { OfficialFormType } from './OfficialFormsModal.tsx';
 
 interface ArchiveTableProps {
   archive: ArchiveRecord[];
@@ -32,6 +32,13 @@ interface ArchiveTableProps {
   onViewProcedures: (record: ArchiveRecord) => void;
   onDeleteRecord?: (id: string) => void;
   onOpenStudentProfile?: (name: string, cls?: string, phone?: string) => void;
+  onOpenOfficialForm?: (
+    record: ArchiveRecord,
+    formType?: OfficialFormType
+  ) => void;
+  onOpenSmartWhatsAppForRecord?: (record: ArchiveRecord, phone: string) => void;
+  onOpenSemesterReport?: () => void;
+  onUploadLocalToCloud?: () => void;
   onExportBackup?: () => void;
   onRestoreBackup?: (file: File) => void;
 }
@@ -43,6 +50,10 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
   onViewProcedures,
   onDeleteRecord,
   onOpenStudentProfile,
+  onOpenOfficialForm,
+  onOpenSmartWhatsAppForRecord,
+  onOpenSemesterReport,
+  onUploadLocalToCloud,
   onExportBackup,
   onRestoreBackup
 }) => {
@@ -116,19 +127,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       topClassCount
     };
   }, [safeArchive]);
-
-  const handleSendWhatsAppForRecord = (record: ArchiveRecord) => {
-    const phone = getRecordPhone(record);
-    const message = createWhatsAppOfficialMessage({
-      studentName: record.name,
-      className: record.cls,
-      problemDesc: record.problem,
-      degree: record.degree,
-      procedures: record.procedures,
-      dateStr: record.date
-    });
-    openWhatsAppChat(phone, message);
-  };
 
   const filteredRecords = useMemo(() => {
     const query = filterNameOrClass.trim().toLowerCase();
@@ -237,7 +235,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
 
     const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
 
-    // Configure RTL view & readable Arabic column widths
     worksheet['!views'] = [{ rightToLeft: true }];
     worksheet['!cols'] = [
       { wch: 6 },
@@ -260,42 +257,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       workbook,
       `أرشيف_المشكلات_السلوكية_مدرسة_الجشة_${dateStamp}.xlsx`
     );
-  };
-
-  const exportArchiveToCSV = () => {
-    if (filteredRecords.length === 0) return;
-    const headers = [
-      'التاريخ',
-      'اسم الطالب',
-      'الصف',
-      'جوال ولي الأمر',
-      'المشكلة السلوكية',
-      'درجة المخالفة',
-      'عدد المرات'
-    ];
-    const rows = filteredRecords.map((r) => [
-      `"${r.date}"`,
-      `"${r.name}"`,
-      `"${r.cls}"`,
-      `"${formatPhoneDisplay(getRecordPhone(r))}"`,
-      `"${r.problem.replace(/\n/g, ' ')}"`,
-      `"${r.degree}"`,
-      `"${r.count}"`
-    ]);
-    const csvContent =
-      '\uFEFF' +
-      [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute(
-      'download',
-      `أرشيف_المشكلات_السلوكية_${new Date().toLocaleDateString('ar-SA')}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -323,30 +284,42 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
           </span>
         </div>
 
-        {/* Action Buttons: Excel, CSV, Backup JSON, Restore JSON */}
+        {/* Action Buttons: Semester Report, Excel, Cloud Upload, JSON Backup/Restore */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          {filteredRecords.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={exportArchiveToExcel}
-                className="text-xs bg-[#27ae60] hover:bg-[#219653] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
-                title="تصدير السجل المصفّى حالياً إلى ملف Excel (.xlsx) منسق من اليمين لليسار"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                <span>تصدير Excel (.xlsx)</span>
-              </button>
+          {onOpenSemesterReport && (
+            <button
+              type="button"
+              onClick={onOpenSemesterReport}
+              className="text-xs bg-[#16a085] hover:bg-[#138d75] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
+              title="عرض وطباعة التقرير الإحصائي الفصلي المصور (A4 / PDF) المرفوع لمدير المدرسة"
+            >
+              <PieChart className="w-3.5 h-3.5 shrink-0" />
+              <span>التقرير الفصلي المصور (PDF)</span>
+            </button>
+          )}
 
-              <button
-                type="button"
-                onClick={exportArchiveToCSV}
-                className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                title="تصدير السجلات المفلترة إلى CSV"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>CSV</span>
-              </button>
-            </>
+          {filteredRecords.length > 0 && (
+            <button
+              type="button"
+              onClick={exportArchiveToExcel}
+              className="text-xs bg-[#27ae60] hover:bg-[#219653] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
+              title="تصدير السجل المصفّى حالياً إلى ملف Excel (.xlsx) منسق من اليمين لليسار"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+              <span>تصدير Excel (.xlsx)</span>
+            </button>
+          )}
+
+          {onUploadLocalToCloud && (
+            <button
+              type="button"
+              onClick={onUploadLocalToCloud}
+              className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              title="ترحيل ورفع جميع السجلات المحفوظة محلياً إلى Firestore بضغطة زر"
+            >
+              <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+              <span>رفع السجلات المحلية للسحابة</span>
+            </button>
           )}
 
           {onExportBackup && (
@@ -449,7 +422,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       {/* Advanced Filter Bar */}
       <div className="bg-gray-50/70 border border-[#b2ebf2]/70 rounded-xl p-3.5 mb-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Filter Name or Class */}
           <div className="relative min-w-0">
             <input
               type="text"
@@ -462,7 +434,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             <Search className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
-          {/* Filter Class */}
           <div className="min-w-0">
             <select
               id="filterArchiveClass"
@@ -479,7 +450,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             </select>
           </div>
 
-          {/* Filter Degree */}
           <div className="min-w-0">
             <select
               id="filterArchiveDegree"
@@ -497,7 +467,6 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             </select>
           </div>
 
-          {/* Filter Count */}
           <div className="min-w-0">
             <select
               id="filterArchiveCount"
@@ -566,7 +535,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       {/* Records Table */}
       <div className="overflow-x-auto rounded-xl border border-gray-200">
         <table
-          className="w-full border-collapse text-xs md:text-sm text-center min-w-[760px]"
+          className="w-full border-collapse text-xs md:text-sm text-center min-w-[840px]"
           id="archiveTable"
         >
           <thead>
@@ -578,7 +547,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               <th className="p-3 text-right">المشكلة السلوكية</th>
               <th className="p-3 w-24">الدرجة</th>
               <th className="p-3 w-14">المرات</th>
-              <th className="p-3 w-36">الإجراءات والواتساب</th>
+              <th className="p-3 w-52">النماذج والإجراءات والواتساب</th>
             </tr>
           </thead>
           <tbody
@@ -605,7 +574,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                           onOpenStudentProfile?.(record.name, record.cls, phone)
                         }
                         className="text-right font-bold text-[#16a085] hover:text-[#138d75] hover:underline transition-colors cursor-pointer"
-                        title="فتح الملف السلوكي التراكمي للطالب وطباعة تقرير الحالة"
+                        title="فتح الملف السلوكي التراكمي للطالب وطباعة تقرير الحالة والنماذج الرسمية"
                       >
                         {record.name}
                       </button>
@@ -642,11 +611,30 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                     </td>
                     <td className="p-3">
                       <div className="flex items-center justify-center gap-1.5">
+                        {onOpenOfficialForm && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenOfficialForm(
+                                { ...record, phone },
+                                record.count >= 3 ? 'referral' : 'pledge'
+                              )
+                            }
+                            className="bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                            title="توليد وطباعة النماذج الرسمية (تعهد خطي / استدعاء ولي أمر / إحالة للجنة)"
+                          >
+                            <FileSignature className="w-3 h-3" />
+                            <span>النماذج</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => handleSendWhatsAppForRecord(record)}
+                          onClick={() =>
+                            onOpenSmartWhatsAppForRecord?.(record, phone)
+                          }
                           className="bg-[#25d366] hover:bg-[#128c7e] text-white px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
-                          title="إرسال إشعار فوري لولي الأمر عبر واتساب"
+                          title="إرسال إشعار لولي الأمر بالقوالب الذكية عبر واتساب"
                         >
                           <Send className="w-3 h-3" />
                           <span>واتساب</span>
