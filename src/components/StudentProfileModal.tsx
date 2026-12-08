@@ -138,17 +138,21 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
     if (!el || isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
+    const start = Date.now();
     try {
       const cleanStdName = studentInfo.name.replace(/\s+/g, '_');
       await exportOrShareElementAsPdf({
         element: el,
-        fileName: `تقرير_حالة_طالب_${cleanStdName}.pdf`,
+        fileName: `تقرير_حالة_${cleanStdName}.pdf`,
         title: `تقرير حالة طالب — ${studentInfo.name}`
       });
     } catch {
       handlePrintCaseReport();
     } finally {
-      setIsGeneratingPdf(false);
+      const elapsed = Date.now() - start;
+      setTimeout(() => {
+        setIsGeneratingPdf(false);
+      }, Math.max(0, 650 - elapsed));
     }
   };
 
@@ -231,14 +235,14 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Top Action Buttons */}
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   disabled={isGeneratingPdf}
                   onClick={handleExportOrShareCasePdf}
-                  className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
-                  title="تصدير ومشاركة تقرير حالة الطالب PDF عبر واتساب على الجوال أو تنزيله"
+                  className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-75 cursor-pointer"
+                  title="تحويل تقرير حالة الطالب إلى PDF وإرساله مباشرة عبر واتساب"
                 >
                   {isGeneratingPdf ? (
                     <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -247,8 +251,8 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   )}
                   <span>
                     {isGeneratingPdf
-                      ? 'جارِ تجهيز PDF...'
-                      : 'تصدير / مشاركة PDF'}
+                      ? 'جاري تجهيز PDF...'
+                      : 'مشاركة PDF (واتساب)'}
                   </span>
                 </button>
 
@@ -259,7 +263,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   title="طباعة تقرير حالة طالب رسمي بمقاس A4"
                 >
                   <Printer className="w-4 h-4 shrink-0" />
-                  <span>طباعة (A4)</span>
+                  <span>طباعة</span>
                 </button>
 
                 <button
@@ -456,18 +460,47 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
             )}
           </div>
 
-          {/* Modal Footer */}
-          <div className="pt-3 mt-4 border-t border-gray-200 flex justify-between items-center shrink-0">
+          {/* Modal Footer with Bottom PDF Share, Print & Close */}
+          <div className="pt-3 mt-4 border-t border-gray-200 flex flex-wrap justify-between items-center gap-2 shrink-0">
             <span className="text-[11px] text-gray-500 font-medium">
               إعداد الموجه الطلابي: عبدالهادي المحسن
             </span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold py-2 px-5 rounded-xl transition-all cursor-pointer"
-            >
-              إغلاق الملف
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handleExportOrShareCasePdf}
+                className="min-h-[38px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-75 cursor-pointer"
+              >
+                {isGeneratingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {isGeneratingPdf
+                    ? 'جاري تجهيز PDF...'
+                    : 'مشاركة PDF (واتساب)'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintCaseReport}
+                className="min-h-[38px] bg-[#16a085] hover:bg-[#138d75] text-white text-xs font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span>طباعة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[38px] bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold py-2 px-4 rounded-xl transition-all cursor-pointer"
+              >
+                إغلاق
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -219,6 +219,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     if (!el || isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
+    const start = Date.now();
     try {
       const baseTitle = isSemesterSummaryOnly
         ? 'التقرير_الإحصائي_الفصلي_مدرسة_الجشة'
@@ -236,7 +237,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
     } catch {
       handleDirectPrint();
     } finally {
-      setIsGeneratingPdf(false);
+      const elapsed = Date.now() - start;
+      setTimeout(() => {
+        setIsGeneratingPdf(false);
+      }, Math.max(0, 650 - elapsed));
     }
   };
 
@@ -825,7 +829,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         {/* Fixed A4 Print Footer */}
         <div className="print-fixed-footer">
           الإدارة العامة للتعليم بمحافظة الأحساء — مدرسة الجشة المتوسطة — إعداد
-          الموجه الطلابي: عبدالهادي بن محمد المحسن
+          الموجه الطلابي: عبدالهادي المحسن
         </div>
       </div>
 
@@ -857,8 +861,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
           )}
           <span>
             {isGeneratingPdf
-              ? 'جارِ تجهيز PDF...'
-              : 'تصدير / مشاركة PDF'}
+              ? 'جاري تجهيز PDF...'
+              : 'مشاركة PDF (واتساب)'}
           </span>
         </button>
 

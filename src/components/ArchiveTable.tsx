@@ -16,11 +16,14 @@ import {
   Calendar,
   RotateCcw,
   FileSignature,
-  PieChart
+  PieChart,
+  FileText,
+  Loader2
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { normalizeClass } from '../data/students.ts';
 import { formatPhoneDisplay } from '../utils/phoneUtils.ts';
+import { exportOrShareArchiveRecordAsPdf } from '../utils/pdfExport.ts';
 import { extractBaseProblem } from './ProceduresModal.tsx';
 import { OfficialFormType } from './OfficialFormsModal.tsx';
 
@@ -60,6 +63,9 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
   const [filterCount, setFilterCount] = useState('الكل');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [generatingPdfRowId, setGeneratingPdfRowId] = useState<string | null>(
+    null
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -262,6 +268,21 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       onRestoreBackup(file);
     }
     e.target.value = '';
+  };
+
+  const handleShareRowPdf = async (record: ArchiveRecord, phone: string) => {
+    if (generatingPdfRowId) return;
+    setGeneratingPdfRowId(record.id);
+    const start = Date.now();
+    try {
+      await exportOrShareArchiveRecordAsPdf(record, phone);
+    } finally {
+      const elapsed = Date.now() - start;
+      const waitMore = Math.max(0, 650 - elapsed);
+      setTimeout(() => {
+        setGeneratingPdfRowId((curr) => (curr === record.id ? null : curr));
+      }, waitMore);
+    }
   };
 
   return (
@@ -520,7 +541,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       {/* Contained Horizontal Scroll Table Wrapper (keeps outer page width fixed) */}
       <div className="w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 touch-pan-x">
         <table
-          className="w-full border-collapse text-xs md:text-sm text-center min-w-[820px]"
+          className="w-full border-collapse text-xs md:text-sm text-center min-w-[900px]"
           id="archiveTable"
         >
           <thead>
@@ -532,7 +553,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
               <th className="p-3 text-right">المشكلة السلوكية</th>
               <th className="p-3 w-24">الدرجة</th>
               <th className="p-3 w-14">المرات</th>
-              <th className="p-3 w-52">النماذج والإجراءات والواتساب</th>
+              <th className="p-3 w-64">مشاركة PDF والنماذج والإجراءات</th>
             </tr>
           </thead>
           <tbody
@@ -596,6 +617,26 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                     </td>
                     <td className="p-3">
                       <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={generatingPdfRowId === record.id}
+                          onClick={() => handleShareRowPdf(record, phone)}
+                          className="min-h-[34px] bg-[#e74c3c] hover:bg-[#c0392b] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 disabled:opacity-75 cursor-pointer whitespace-nowrap"
+                          title="توليد ملف PDF لتقرير هذه المخالفة ومشاركته فوراً عبر واتساب"
+                        >
+                          {generatingPdfRowId === record.id ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                              <span>جاري تجهيز PDF...</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileText className="w-3.5 h-3.5 shrink-0" />
+                              <span>PDF</span>
+                            </>
+                          )}
+                        </button>
+
                         {onOpenOfficialForm && (
                           <button
                             type="button"

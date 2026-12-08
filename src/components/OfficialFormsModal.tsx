@@ -90,11 +90,12 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
     if (!el || isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
+    const start = Date.now();
     try {
       const formLabelMap: Record<OfficialFormType, string> = {
-        pledge: 'تعهد_خطي',
-        summons: 'استدعاء_ولي_أمر',
-        referral: 'إحالة_لجنة_التوجيه'
+        pledge: 'تعهد',
+        summons: 'استدعاء',
+        referral: 'إحالة'
       };
       const cleanStdName = record.name.trim().replace(/\s+/g, '_');
       await exportOrShareElementAsPdf({
@@ -105,7 +106,10 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
     } catch {
       handlePrintForm();
     } finally {
-      setIsGeneratingPdf(false);
+      const elapsed = Date.now() - start;
+      setTimeout(() => {
+        setIsGeneratingPdf(false);
+      }, Math.max(0, 650 - elapsed));
     }
   };
 
@@ -441,8 +445,8 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
 
       {/* Official Fixed Print Footer */}
       <div className="print-fixed-footer">
-        الإدارة العامة للتعليم بمحافظة الأحساء — مدرسة الجشة المتوسطة — التوجيه
-        الطلابي | الموجه الطلابي: عبدالهادي بن محمد المحسن
+        الإدارة العامة للتعليم بمحافظة الأحساء — مدرسة الجشة المتوسطة — إعداد
+        الموجه الطلابي: عبدالهادي المحسن
       </div>
     </div>
   );
@@ -459,24 +463,56 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
           className="modal-card-landscape bg-white max-w-4xl w-full my-auto rounded-2xl p-3.5 sm:p-6 shadow-2xl border border-emerald-100 flex flex-col max-h-[92dvh]"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Modal Header */}
-          <div className="flex justify-between items-center border-b border-emerald-100 pb-3 mb-4 shrink-0">
-            <div>
+          {/* Modal Header + Top PDF Share & Print Actions */}
+          <div className="flex flex-wrap justify-between items-center gap-2.5 border-b border-emerald-100 pb-3 mb-3.5 shrink-0">
+            <div className="min-w-0">
               <h3 className="text-base sm:text-xl font-black text-[#16a085] flex items-center gap-2">
                 <FileSignature className="w-5 h-5 shrink-0" />
                 <span>النماذج الرسمية المعتمدة للطباعة (A4 RTL)</span>
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                معبّأة تلقائياً ببيانات الطالب والمخالفة وجاهزة للطباعة المباشرة
+                معبّأة تلقائياً ببيانات الطالب والمخالفة وجاهزة للمشاركة عبر واتساب أو الطباعة
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handleExportOrShareFormPdf}
+                className="min-h-[38px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-75 cursor-pointer"
+                title="تحويل النموذج إلى PDF وإرساله مباشرة عبر واتساب"
+              >
+                {isGeneratingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {isGeneratingPdf
+                    ? 'جاري تجهيز PDF...'
+                    : 'مشاركة PDF (واتساب)'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintForm}
+                className="min-h-[38px] bg-[#16a085] hover:bg-[#138d75] text-white text-xs font-bold py-2 px-3.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span>طباعة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg cursor-pointer"
+                title="إغلاق"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* 3 Form Selector Tabs */}
@@ -588,18 +624,18 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
             {renderFormDocument()}
           </div>
 
-          {/* Bottom Print & Close Actions */}
+          {/* Bottom Print, PDF Share & Close Actions */}
           <div className="pt-3 mt-4 border-t border-gray-200 flex flex-wrap justify-between items-center gap-2 shrink-0">
             <span className="text-[11px] text-gray-500 font-semibold">
-              الموجه الطلابي: عبدالهادي بن محمد المحسن
+              إعداد الموجه الطلابي: عبدالهادي المحسن
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={isGeneratingPdf}
                 onClick={handleExportOrShareFormPdf}
-                className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
-                title="تصدير ومشاركة ملف PDF مباشرة عبر واتساب على الجوال أو تنزيله"
+                className="min-h-[40px] bg-[#e74c3c] hover:bg-[#c0392b] text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-75 cursor-pointer"
+                title="توليد ملف PDF ومشاركته مباشرة عبر واتساب على الجوال أو تنزيله"
               >
                 {isGeneratingPdf ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -608,8 +644,8 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
                 )}
                 <span>
                   {isGeneratingPdf
-                    ? 'جارِ تجهيز PDF...'
-                    : 'تصدير / مشاركة PDF'}
+                    ? 'جاري تجهيز PDF...'
+                    : 'مشاركة PDF (واتساب)'}
                 </span>
               </button>
               <button
@@ -618,7 +654,7 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
                 className="min-h-[40px] bg-[#16a085] hover:bg-[#138d75] text-white text-xs sm:text-sm font-bold py-2 px-4 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 <Printer className="w-4 h-4 shrink-0" />
-                <span>طباعة (A4)</span>
+                <span>طباعة</span>
               </button>
               <button
                 type="button"
