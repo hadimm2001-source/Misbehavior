@@ -56,20 +56,30 @@ export function saveRuntimeFirebaseConfig(cfg: FirebaseWebConfig): void {
 const storedCfg = loadRuntimeConfig();
 
 const firebaseConfig: FirebaseWebConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || storedCfg.apiKey || '',
+  apiKey:
+    import.meta.env.VITE_FIREBASE_API_KEY ||
+    storedCfg.apiKey ||
+    'AIzaSyCV8w_wi1kuoqcKNKVSIueTEapsYsl_29w',
   authDomain:
-    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || storedCfg.authDomain || '',
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+    storedCfg.authDomain ||
+    'school-tracker-app-13434.firebaseapp.com',
   projectId:
-    import.meta.env.VITE_FIREBASE_PROJECT_ID || storedCfg.projectId || '',
+    import.meta.env.VITE_FIREBASE_PROJECT_ID ||
+    storedCfg.projectId ||
+    'school-tracker-app-13434',
   storageBucket:
     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ||
     storedCfg.storageBucket ||
-    '',
+    'school-tracker-app-13434.firebasestorage.app',
   messagingSenderId:
     import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ||
     storedCfg.messagingSenderId ||
-    '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || storedCfg.appId || ''
+    '946662984101',
+  appId:
+    import.meta.env.VITE_FIREBASE_APP_ID ||
+    storedCfg.appId ||
+    '1:946662984101:web:d2c0d7c7bc78feacc5404c'
 };
 
 export const isFirebaseConfigured = Boolean(
