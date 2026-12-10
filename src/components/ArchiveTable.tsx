@@ -558,19 +558,35 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
       {/* Contained Horizontal Scroll Table Wrapper (keeps outer page width fixed) */}
       <div className="w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 touch-pan-x">
         <table
-          className="w-full border-collapse text-xs md:text-sm text-center min-w-[900px]"
+          className="w-full border-collapse text-xs md:text-sm text-center"
           id="archiveTable"
         >
           <thead>
             <tr className="bg-[#16a085] text-white font-bold">
-              <th className="p-3 w-24">التاريخ</th>
-              <th className="p-3 text-right">اسم الطالب (اضغط للملف)</th>
-              <th className="p-3">الصف</th>
-              <th className="p-3">جوال ولي الأمر</th>
-              <th className="p-3 text-right">المشكلة السلوكية</th>
-              <th className="p-3 w-24">الدرجة</th>
-              <th className="p-3 w-14">المرات</th>
-              <th className="p-3 w-64">مشاركة PDF والنماذج والإجراءات</th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap">
+                التاريخ
+              </th>
+              <th className="py-3 px-2.5 align-middle text-right min-w-[160px] whitespace-nowrap">
+                اسم الطالب
+              </th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap">
+                الصف
+              </th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap">
+                جوال ولي الأمر
+              </th>
+              <th className="py-3 px-2.5 align-middle text-right min-w-[240px] max-w-[320px]">
+                المشكلة السلوكية
+              </th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap">
+                الدرجة
+              </th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap">
+                المرات
+              </th>
+              <th className="py-3 px-2.5 align-middle whitespace-nowrap min-w-[175px]">
+                الإجراءات والمشاركة
+              </th>
             </tr>
           </thead>
           <tbody
@@ -580,6 +596,18 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
             {filteredRecords.length > 0 ? (
               filteredRecords.map((record, index) => {
                 const phone = getRecordPhone(record);
+                const rawProblem = (record.problem || '').trim();
+                const newlineDetailsMatch = rawProblem.match(/\n\s*(\([\s\S]*\))$/);
+                const inlineDetailsMatch = !newlineDetailsMatch
+                  ? rawProblem.match(/\s*(\(التفاصيل[\s\S]*\))$/)
+                  : null;
+                const detailsMatch = newlineDetailsMatch || inlineDetailsMatch;
+                const problemTitle =
+                  detailsMatch && detailsMatch.index !== undefined
+                    ? rawProblem.slice(0, detailsMatch.index).trim()
+                    : rawProblem;
+                const problemDetails = detailsMatch ? detailsMatch[1].trim() : '';
+
                 return (
                   <tr
                     key={record.id || index}
@@ -587,25 +615,28 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                       index % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
                     }`}
                   >
-                    <td className="p-3 font-mono text-[11px] text-gray-500 whitespace-nowrap">
+                    <td className="py-3 px-2.5 align-middle font-mono text-[11px] text-gray-500 whitespace-nowrap">
                       {record.date}
                     </td>
-                    <td className="p-3 font-bold text-gray-800 text-right">
+                    <td className="py-3 px-2.5 align-middle font-bold text-gray-800 text-right min-w-[160px]">
                       <button
                         type="button"
                         onClick={() =>
                           onOpenStudentProfile?.(record.name, record.cls, phone)
                         }
-                        className="text-right font-bold text-[#16a085] hover:text-[#138d75] hover:underline transition-colors cursor-pointer"
+                        className="text-right font-bold text-[#16a085] hover:text-[#138d75] hover:underline transition-colors cursor-pointer leading-snug"
                         title="فتح الملف السلوكي التراكمي للطالب وطباعة تقرير الحالة والنماذج الرسمية"
                       >
                         {record.name}
                       </button>
                     </td>
-                    <td className="p-3 font-medium text-gray-600 whitespace-nowrap">
+                    <td className="py-3 px-2.5 align-middle font-medium text-gray-600 whitespace-nowrap">
                       {record.cls}
                     </td>
-                    <td className="p-3 font-mono text-xs whitespace-nowrap" dir="ltr">
+                    <td
+                      className="py-3 px-2.5 align-middle font-mono text-xs whitespace-nowrap"
+                      dir="ltr"
+                    >
                       <div className="inline-flex items-center justify-center gap-1 text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">
                         <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
                         <span className="font-bold">
@@ -613,17 +644,27 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="p-3 text-right text-gray-700 leading-snug whitespace-pre-line max-w-xs">
-                      {record.problem}
+                    <td
+                      className="py-3 px-2.5 align-middle text-right min-w-[240px] max-w-[320px]"
+                      title={rawProblem}
+                    >
+                      <div className="font-semibold text-gray-800 leading-snug">
+                        {problemTitle}
+                      </div>
+                      {problemDetails && (
+                        <p className="mt-1 text-[11px] text-gray-500 leading-relaxed line-clamp-2">
+                          {problemDetails}
+                        </p>
+                      )}
                     </td>
-                    <td className="p-3">
+                    <td className="py-3 px-2.5 align-middle whitespace-nowrap">
                       <span className="inline-block bg-red-50 text-red-700 font-bold px-2 py-0.5 rounded-full text-[11px] border border-red-200 whitespace-nowrap">
                         {record.degree}
                       </span>
                     </td>
-                    <td className="p-3">
+                    <td className="py-3 px-2.5 align-middle whitespace-nowrap">
                       <span
-                        className={`font-black text-xs px-2 py-0.5 rounded-full ${
+                        className={`inline-block font-black text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${
                           record.count >= 2
                             ? 'bg-amber-100 text-amber-800'
                             : 'bg-emerald-100 text-emerald-800'
@@ -632,19 +673,19 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                         {record.count}
                       </span>
                     </td>
-                    <td className="p-3">
-                      <div className="flex items-center justify-center gap-1.5">
+                    <td className="py-3 px-2.5 align-middle">
+                      <div className="grid grid-cols-2 gap-1.5 min-w-[175px]">
                         <button
                           type="button"
                           disabled={generatingPdfRowId === record.id}
                           onClick={() => handleShareRowPdf(record, phone)}
-                          className="min-h-[34px] bg-[#e74c3c] hover:bg-[#c0392b] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 disabled:opacity-75 cursor-pointer whitespace-nowrap"
+                          className="w-full min-h-[32px] bg-[#e74c3c] hover:bg-[#c0392b] text-white px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-2xs active:scale-95 disabled:opacity-75 cursor-pointer whitespace-nowrap"
                           title="توليد ملف PDF لتقرير هذه المخالفة ومشاركته فوراً عبر واتساب"
                         >
                           {generatingPdfRowId === record.id ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
-                              <span>جاري تجهيز PDF...</span>
+                              <span>جاري...</span>
                             </>
                           ) : (
                             <>
@@ -654,7 +695,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                           )}
                         </button>
 
-                        {onOpenOfficialForm && (
+                        {onOpenOfficialForm ? (
                           <button
                             type="button"
                             onClick={() =>
@@ -663,12 +704,14 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                                 record.count >= 3 ? 'referral' : 'pledge'
                               )
                             }
-                            className="min-h-[32px] bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            className="w-full min-h-[32px] bg-emerald-50 hover:bg-emerald-100 text-[#16a085] border border-emerald-300 px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                             title="توليد وطباعة النماذج الرسمية (تعهد خطي / استدعاء ولي أمر / إحالة للجنة)"
                           >
                             <FileSignature className="w-3.5 h-3.5 shrink-0" />
                             <span>النماذج</span>
                           </button>
+                        ) : (
+                          <div />
                         )}
 
                         <button
@@ -676,7 +719,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                           onClick={() =>
                             onOpenSmartWhatsAppForRecord?.(record, phone)
                           }
-                          className="min-h-[32px] bg-[#25d366] hover:bg-[#128c7e] text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+                          className="w-full min-h-[32px] bg-[#25d366] hover:bg-[#128c7e] text-white px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
                           title="إرسال إشعار لولي الأمر بالقوالب الذكية عبر واتساب"
                         >
                           <Send className="w-3.5 h-3.5 shrink-0" />
@@ -686,21 +729,22 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onViewProcedures(record)}
-                          className="min-h-[32px] bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="w-full min-h-[32px] bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#16a085] border border-[#b2ebf2] px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                           title="عرض تفاصيل الإجراءات المتخذة"
                         >
                           <Eye className="w-3.5 h-3.5 shrink-0" />
-                          <span>الخطوات</span>
+                          <span>الإجراءات</span>
                         </button>
 
                         {onDeleteRecord && (
                           <button
                             type="button"
                             onClick={() => onDeleteRecord(record.id)}
-                            className="text-gray-400 hover:text-red-600 p-1.5 rounded-md transition-colors cursor-pointer"
+                            className="col-span-2 py-1 px-2 rounded-md text-[11px] font-medium text-gray-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                             title="حذف هذا السجل"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3 h-3 shrink-0" />
+                            <span>حذف السجل</span>
                           </button>
                         )}
                       </div>
