@@ -13,6 +13,7 @@ import { WhatsAppModal } from './components/WhatsAppModal.tsx';
 import { AddStudentModal } from './components/AddStudentModal.tsx';
 import { StudentDirectoryModal } from './components/StudentDirectoryModal.tsx';
 import { StudentProfileModal } from './components/StudentProfileModal.tsx';
+import { StudentStatsModal } from './components/StudentStatsModal.tsx';
 import {
   OfficialFormsModal,
   OfficialFormType
@@ -253,6 +254,7 @@ export default function App() {
 
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
   const [isDirectoryModalOpen, setIsDirectoryModalOpen] = useState(false);
+  const [isStudentStatsModalOpen, setIsStudentStatsModalOpen] = useState(false);
   const [pendingDeleteStudentName, setPendingDeleteStudentName] = useState<
     string | null
   >(null);
@@ -986,6 +988,7 @@ export default function App() {
           onOpenOfficialForm={handleOpenOfficialForm}
           onOpenSmartWhatsAppForRecord={handleOpenWhatsAppFromArchive}
           onOpenSemesterReport={handleOpenSemesterReport}
+          onOpenStudentStats={() => setIsStudentStatsModalOpen(true)}
           onExportBackup={handleExportBackup}
           onRestoreBackup={handleRestoreBackup}
         />
@@ -1024,6 +1027,17 @@ export default function App() {
           }}
           onDeleteStudent={(student) =>
             handleRequestDeleteStudent(student.name)
+          }
+        />
+
+        <StudentStatsModal
+          isOpen={isStudentStatsModalOpen}
+          onClose={() => setIsStudentStatsModalOpen(false)}
+          archive={behaviorArchive}
+          allActiveStudents={allStudents}
+          allKnownStudents={allKnownStudents}
+          onOpenStudentProfile={(name, cls, phone) =>
+            handleOpenStudentProfile(name, cls, phone)
           }
         />
 

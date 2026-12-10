@@ -18,7 +18,8 @@ import {
   FileSignature,
   PieChart,
   FileText,
-  Loader2
+  Loader2,
+  BarChart2
 } from 'lucide-react';
 import { ArchiveRecord, Student } from '../types.ts';
 import { normalizeClass } from '../data/students.ts';
@@ -40,6 +41,7 @@ interface ArchiveTableProps {
   ) => void;
   onOpenSmartWhatsAppForRecord?: (record: ArchiveRecord, phone: string) => void;
   onOpenSemesterReport?: () => void;
+  onOpenStudentStats?: () => void;
   onExportBackup?: () => void;
   onRestoreBackup?: (file: File) => void;
 }
@@ -54,6 +56,7 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
   onOpenOfficialForm,
   onOpenSmartWhatsAppForRecord,
   onOpenSemesterReport,
+  onOpenStudentStats,
   onExportBackup,
   onRestoreBackup
 }) => {
@@ -306,6 +309,18 @@ export const ArchiveTable: React.FC<ArchiveTableProps> = ({
 
         {/* Flexible Touch-Friendly Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          {onOpenStudentStats && (
+            <button
+              type="button"
+              onClick={onOpenStudentStats}
+              className="min-h-[40px] text-xs bg-[#2980b9] hover:bg-[#2471a3] text-white px-3.5 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer"
+              title="عرض الإحصائية التراكمية لمخالفات كل طالب مرتبة من الأكثر للأقل"
+            >
+              <BarChart2 className="w-4 h-4 shrink-0" />
+              <span>إحصائية الطلاب</span>
+            </button>
+          )}
+
           {onOpenSemesterReport && (
             <button
               type="button"

@@ -328,8 +328,9 @@ export async function generatePdfFromCleanHtml(options: {
   html: string;
   fileName: string;
   title: string;
+  allowMultiPage?: boolean;
 }): Promise<void> {
-  const { html, fileName, title } = options;
+  const { html, fileName, title, allowMultiPage = false } = options;
   const safeFileName = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
 
   if (document.fonts && document.fonts.ready) {
@@ -511,7 +512,6 @@ export async function generatePdfFromCleanHtml(options: {
       throw new Error('تعذر التقاط محتوى المستند لتوليد ملف PDF.');
     }
 
-    // Strict Single-Page A4 Fit (scales proportionally if content slightly exceeds 1 page height)
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -525,27 +525,78 @@ export async function generatePdfFromCleanHtml(options: {
     const maxWidthMm = pageWidthMm - marginMm * 2; // 196mm
     const maxHeightMm = pageHeightMm - marginMm * 2; // 283mm
 
-    const aspectRatio = canvas.height / canvas.width;
-    let renderWidthMm = maxWidthMm;
-    let renderHeightMm = renderWidthMm * aspectRatio;
+    const totalImgHeightMm = (canvas.height * maxWidthMm) / canvas.width;
 
-    if (renderHeightMm > maxHeightMm) {
-      renderHeightMm = maxHeightMm;
-      renderWidthMm = renderHeightMm / aspectRatio;
+    if (allowMultiPage && totalImgHeightMm > maxHeightMm + 2) {
+      // Multi-page A4 slicing for large student statistics rosters
+      const pxPerMm = canvas.width / maxWidthMm;
+      const sliceHeightPx = Math.floor(maxHeightMm * pxPerMm);
+      let offsetY = 0;
+      let pageIndex = 0;
+
+      while (offsetY < canvas.height) {
+        const currentSlicePx = Math.min(sliceHeightPx, canvas.height - offsetY);
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = currentSlicePx;
+        const sCtx = sliceCanvas.getContext('2d');
+        if (sCtx) {
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          sCtx.drawImage(
+            canvas,
+            0,
+            offsetY,
+            canvas.width,
+            currentSlicePx,
+            0,
+            0,
+            canvas.width,
+            currentSlicePx
+          );
+        }
+
+        if (pageIndex > 0) {
+          pdf.addPage('a4', 'portrait');
+        }
+        const sliceHeightMm = currentSlicePx / pxPerMm;
+        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+        pdf.addImage(
+          sliceData,
+          'JPEG',
+          marginMm,
+          marginMm,
+          maxWidthMm,
+          sliceHeightMm
+        );
+
+        offsetY += currentSlicePx;
+        pageIndex += 1;
+      }
+    } else {
+      // Strict Single-Page A4 Fit for individual reports & official forms
+      const aspectRatio = canvas.height / canvas.width;
+      let renderWidthMm = maxWidthMm;
+      let renderHeightMm = renderWidthMm * aspectRatio;
+
+      if (renderHeightMm > maxHeightMm) {
+        renderHeightMm = maxHeightMm;
+        renderWidthMm = renderHeightMm / aspectRatio;
+      }
+
+      const offsetX = (pageWidthMm - renderWidthMm) / 2;
+      const offsetY = marginMm;
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+      pdf.addImage(
+        imgData,
+        'JPEG',
+        offsetX,
+        offsetY,
+        renderWidthMm,
+        renderHeightMm
+      );
     }
-
-    const offsetX = (pageWidthMm - renderWidthMm) / 2;
-    const offsetY = marginMm;
-    const imgData = canvas.toDataURL('image/jpeg', 0.95);
-
-    pdf.addImage(
-      imgData,
-      'JPEG',
-      offsetX,
-      offsetY,
-      renderWidthMm,
-      renderHeightMm
-    );
 
     const pdfBlob = pdf.output('blob');
     const pdfFile = new File([pdfBlob], safeFileName, {
@@ -1457,6 +1508,133 @@ export function buildMainReportHtml(params: {
             </td>
             <td style="width: 34%; padding: 4px;">
               <div style="color: ${HEX.header}; margin-bottom: 16px;">توقيع مدير المدرسة</div>
+              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      ${buildOfficialFooterHtml()}
+    </div>
+  `;
+}
+
+export interface StudentStatPrintRow {
+  rank: number;
+  name: string;
+  cls: string;
+  totalViolations: number;
+  degreeBreakdownText: string;
+  lastDate: string;
+}
+
+/** 5. Cumulative Student Violations Statistics Roster HTML Builder (A4 RTL) */
+export function buildStudentStatsReportHtml(params: {
+  rows: StudentStatPrintRow[];
+  gradeLabel: string;
+  includeCleanRecords: boolean;
+  totalViolationsCount: number;
+}): string {
+  const { rows, gradeLabel, includeCleanRecords, totalViolationsCount } =
+    params;
+  const todayStr = new Date().toLocaleDateString('ar-SA');
+
+  const tableRowsHtml =
+    rows.length > 0
+      ? rows
+          .map((r, idx) => {
+            const countColor =
+              r.totalViolations >= 2
+                ? HEX.red
+                : r.totalViolations === 1
+                ? '#b45309'
+                : HEX.green;
+            const countBg =
+              r.totalViolations >= 2
+                ? HEX.tintRed
+                : r.totalViolations === 1
+                ? '#fffbeb'
+                : HEX.tintGreen;
+            return `
+              <tr style="background: ${idx % 2 === 0 ? HEX.bg : HEX.surface};">
+                <td style="width: 7%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">${ltr(
+                  r.rank
+                )}</td>
+                <td style="width: 28%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; color: ${HEX.text}; line-height: 1.5; box-sizing: border-box;">${esc(
+                  r.name
+                )}</td>
+                <td style="width: 17%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 700; color: ${HEX.textMuted}; line-height: 1.5; box-sizing: border-box;">${esc(
+                  r.cls
+                )}</td>
+                <td style="width: 12%; border: 1px solid ${HEX.borderStrong}; background: ${countBg}; color: ${countColor}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 900; line-height: 1.5; box-sizing: border-box;">${ltr(
+                  r.totalViolations
+                )}</td>
+                <td style="width: 22%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 600; color: ${HEX.text}; line-height: 1.5; box-sizing: border-box;">${esc(
+                  r.degreeBreakdownText
+                )}</td>
+                <td style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-family: monospace; font-weight: 700; color: ${HEX.textMuted}; line-height: 1.5; box-sizing: border-box;">${ltr(
+                  r.lastDate || '—'
+                )}</td>
+              </tr>
+            `;
+          })
+          .join('')
+      : `
+        <tr>
+          <td colspan="6" style="border: 1px solid ${HEX.borderStrong}; padding: 18px 14px; text-align: center; color: ${HEX.textLight}; font-weight: 700;">
+            لا توجد بيانات طلاب مطابقة للتصفية المحددة.
+          </td>
+        </tr>
+      `;
+
+  return `
+    <div dir="rtl" lang="ar" style="background: ${HEX.bg}; color: ${HEX.text}; font-family: 'Tajawal', Tahoma, Arial, sans-serif; line-height: 1.5;">
+      ${buildOfficialHeaderHtml(
+        'كشف الإحصائية التراكمية لمخالفات الطلاب',
+        `${gradeLabel} — ${
+          includeCleanRecords
+            ? 'جميع الطلاب شاملة السجل النظيف'
+            : 'الطلاب المرصود ضدهم مخالفات'
+        }`,
+        [
+          { label: 'التاريخ', value: todayStr },
+          { label: 'عدد الطلاب', value: `(${rows.length})` },
+          { label: 'إجمالي المخالفات', value: `(${totalViolationsCount})` }
+        ]
+      )}
+
+      <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 16px; font-size: 11px;">
+        <thead>
+          <tr style="background: ${HEX.tint}; color: ${HEX.header};">
+            <th style="width: 7%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">م</th>
+            <th style="width: 28%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">اسم الطالب</th>
+            <th style="width: 17%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">الصف</th>
+            <th style="width: 12%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">المخالفات</th>
+            <th style="width: 22%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: right; font-weight: 800; line-height: 1.5; box-sizing: border-box;">تفصيل الدرجات</th>
+            <th style="width: 14%; border: 1px solid ${HEX.borderStrong}; padding: 10px 14px; vertical-align: middle; text-align: center; font-weight: 800; line-height: 1.5; box-sizing: border-box;">آخر مخالفة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRowsHtml}
+        </tbody>
+      </table>
+
+      <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 14px; font-size: 11.5px; font-weight: 700;">
+        <tbody>
+          <tr>
+            <td style="width: 33%; padding: 4px;">
+              <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
+              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
+              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            </td>
+            <td style="width: 33%; padding: 4px;">
+              <div style="color: ${HEX.header}; margin-bottom: 3px;">وكيل شؤون الطلاب</div>
+              <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
+              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            </td>
+            <td style="width: 34%; padding: 4px;">
+              <div style="color: ${HEX.header}; margin-bottom: 3px;">يُعتمد / مدير المدرسة</div>
+              <div style="margin-bottom: 12px;">&nbsp;</div>
               <div style="color: #94a3b8; font-family: monospace;">......................</div>
             </td>
           </tr>
