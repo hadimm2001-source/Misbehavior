@@ -765,20 +765,20 @@ export function buildArchiveRecordHtml(
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700; color: ${HEX.text};">
         <tbody>
           <tr>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 4px;">الموجه الطلابي</div>
-              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 4px;">وكيل شؤون الطلاب</div>
-              <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">سلمان علي المشاري</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; padding: 4px;">
+            <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 4px;">مدير المدرسة</div>
-              <div style="margin-bottom: 12px;">&nbsp;</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">&nbsp;</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -869,22 +869,22 @@ export function buildOfficialFormHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: separate; border-spacing: 8px 0; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
-            <td style="width: 33%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px;">
+            <td style="width: 33%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 6px;">إقرار وتوقيع الطالب</div>
-              <div style="color: ${HEX.text}; margin-bottom: 14px;">${esc(record.name)}</div>
-              <div style="color: #94a3b8; font-family: monospace;">التوقيع: ...............</div>
+              <div style="color: ${HEX.text}; margin-bottom: 16px;">${esc(record.name)}</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px;">
+            <td style="width: 33%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 6px;">علم وتوقيع ولي الأمر</div>
-              <div style="color: ${HEX.text}; font-family: monospace; margin-bottom: 14px;">${ltr(
+              <div style="color: ${HEX.text}; font-family: monospace; margin-bottom: 16px;">${ltr(
       formatPhoneDisplay(record.phone)
     )}</div>
-              <div style="color: #94a3b8; font-family: monospace;">التوقيع: ...............</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px;">
+            <td style="width: 34%; border: 1px solid ${HEX.border}; border-radius: 10px; padding: 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 6px;">الموجه الطلابي</div>
-              <div style="color: ${HEX.text}; margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">التوقيع: ...............</div>
+              <div style="color: ${HEX.text}; margin-bottom: 16px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -910,8 +910,16 @@ export function buildOfficialFormHtml(params: {
         <table class="pdf-data-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; background: ${HEX.tint}; border: 1px solid ${HEX.header}; margin-bottom: 10px; font-size: 11.5px; font-weight: 800; color: ${HEX.header}; text-align: center;">
           <tbody>
             <tr>
-              <td style="width: 33%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">اليوم: ${esc(meetingDay || '............')}</td>
-              <td style="width: 34%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">الموافق: ${ltr(meetingDate || '.... / .... / 144هـ')}</td>
+              <td style="width: 33%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">اليوم: ${
+                meetingDay
+                  ? esc(meetingDay)
+                  : '<span style="display:inline-block;width:65px;border-bottom:2px dotted #94a3b8;"></span>'
+              }</td>
+              <td style="width: 34%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">الموافق: ${
+                meetingDate
+                  ? ltr(meetingDate)
+                  : '<span style="display:inline-block;width:28px;border-bottom:2px dotted #94a3b8;"></span> / <span style="display:inline-block;width:28px;border-bottom:2px dotted #94a3b8;"></span> / 144هـ'
+              }</td>
               <td style="width: 33%; border: 1px solid ${HEX.header}; padding: 10px 14px; vertical-align: middle; text-align: center; line-height: 1.5; box-sizing: border-box;">الساعة: ${esc(meetingTime || '09:00 صباحاً')}</td>
             </tr>
           </tbody>
@@ -924,15 +932,15 @@ export function buildOfficialFormHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700; margin-bottom: 14px;">
         <tbody>
           <tr>
-            <td style="width: 50%; padding: 4px;">
+            <td style="width: 50%; padding: 6px 18px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
-              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">التوقيع: ......................</div>
+              <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 50%; padding: 4px;">
+            <td style="width: 50%; padding: 6px 18px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">مدير المدرسة</div>
-              <div style="margin-bottom: 12px;">&nbsp;</div>
-              <div style="color: #94a3b8; font-family: monospace;">الختم والتوقيع: ......................</div>
+              <div style="margin-bottom: 14px; color: ${HEX.textLight}; font-size: 10.5px;">الختم والتوقيع</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -947,12 +955,21 @@ export function buildOfficialFormHtml(params: {
       `(${todayStr})`
     )}، وسأقوم بمراجعة مكتب التوجيه الطلابي في الموعد المحدد بإذن الله.
         </div>
-        <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-weight: 700; color: ${HEX.textMuted}; font-size: 11px;">
+        <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-weight: 700; color: ${HEX.textMuted}; font-size: 11px; text-align: center;">
           <tbody>
             <tr>
-              <td style="width: 38%; text-align: right;">اسم ولي الأمر: ......................</td>
-              <td style="width: 30%; text-align: center;">التوقيع: ..................</td>
-              <td style="width: 32%; text-align: left;">التاريخ: .... / .... / 144هـ</td>
+              <td style="width: 36%; padding: 4px 10px; vertical-align: bottom;">
+                <div style="margin-bottom: 14px;">اسم ولي الأمر</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%;"></div>
+              </td>
+              <td style="width: 32%; padding: 4px 10px; vertical-align: bottom;">
+                <div style="margin-bottom: 14px;">التوقيع</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%;"></div>
+              </td>
+              <td style="width: 32%; padding: 4px 10px; vertical-align: bottom;">
+                <div style="margin-bottom: 14px;">التاريخ</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%;"></div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -1015,20 +1032,20 @@ export function buildOfficialFormHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
-              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">وكيل شؤون الطلاب</div>
-              <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">سلمان علي المشاري</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; padding: 4px;">
+            <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">مدير المدرسة / رئيس اللجنة</div>
-              <div style="margin-bottom: 12px;">&nbsp;</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">&nbsp;</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -1198,20 +1215,20 @@ export function buildStudentCaseReportHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
-              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">وكيل شؤون الطلاب</div>
-              <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">سلمان علي المشاري</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; padding: 4px;">
+            <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">مدير المدرسة</div>
-              <div style="margin-bottom: 12px;">&nbsp;</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">&nbsp;</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -1376,20 +1393,20 @@ export function buildMainReportHtml(params: {
         <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 18px; font-size: 11.5px; font-weight: 700;">
           <tbody>
             <tr>
-              <td style="width: 33%; padding: 4px;">
+              <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
                 <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
-                <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-                <div style="color: #94a3b8; font-family: monospace;">......................</div>
+                <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
               </td>
-              <td style="width: 33%; padding: 4px;">
+              <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
                 <div style="color: ${HEX.header}; margin-bottom: 3px;">وكيل شؤون الطلاب</div>
-                <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
-                <div style="color: #94a3b8; font-family: monospace;">......................</div>
+                <div style="margin-bottom: 14px;">سلمان علي المشاري</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
               </td>
-              <td style="width: 34%; padding: 4px;">
+              <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
                 <div style="color: ${HEX.header}; margin-bottom: 3px;">يُعتمد / مدير المدرسة</div>
-                <div style="margin-bottom: 12px;">&nbsp;</div>
-                <div style="color: #94a3b8; font-family: monospace;">......................</div>
+                <div style="margin-bottom: 14px;">&nbsp;</div>
+                <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
               </td>
             </tr>
           </tbody>
@@ -1498,17 +1515,17 @@ export function buildMainReportHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 16px; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
-            <td style="width: 33%; padding: 4px;">
-              <div style="color: ${HEX.header}; margin-bottom: 16px;">توقيع الطلاب المعنيين</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
+              <div style="color: ${HEX.header}; margin-bottom: 18px;">توقيع الطلاب المعنيين</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; padding: 4px;">
-              <div style="color: ${HEX.header}; margin-bottom: 16px;">توقيع وكيل المدرسة</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
+              <div style="color: ${HEX.header}; margin-bottom: 18px;">توقيع وكيل المدرسة</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; padding: 4px;">
-              <div style="color: ${HEX.header}; margin-bottom: 16px;">توقيع مدير المدرسة</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+            <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
+              <div style="color: ${HEX.header}; margin-bottom: 18px;">توقيع مدير المدرسة</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>
@@ -1622,20 +1639,20 @@ export function buildStudentStatsReportHtml(params: {
       <table class="pdf-layout-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; margin-top: 14px; font-size: 11.5px; font-weight: 700;">
         <tbody>
           <tr>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">الموجه الطلابي</div>
-              <div style="margin-bottom: 12px;">عبدالهادي بن محمد المحسن</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">عبدالهادي بن محمد المحسن</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 33%; padding: 4px;">
+            <td style="width: 33%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">وكيل شؤون الطلاب</div>
-              <div style="margin-bottom: 12px;">سلمان علي المشاري</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">سلمان علي المشاري</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
-            <td style="width: 34%; padding: 4px;">
+            <td style="width: 34%; padding: 6px 10px; vertical-align: bottom;">
               <div style="color: ${HEX.header}; margin-bottom: 3px;">يُعتمد / مدير المدرسة</div>
-              <div style="margin-bottom: 12px;">&nbsp;</div>
-              <div style="color: #94a3b8; font-family: monospace;">......................</div>
+              <div style="margin-bottom: 14px;">&nbsp;</div>
+              <div style="border-bottom: 2px dotted #94a3b8; width: 100%; margin-top: 8px;"></div>
             </td>
           </tr>
         </tbody>

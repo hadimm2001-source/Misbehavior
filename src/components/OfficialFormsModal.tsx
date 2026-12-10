@@ -136,7 +136,7 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
   const renderFormDocument = () => (
     <div
       dir="rtl"
-      className="bg-white text-[#2c3e50] font-['Tajawal'] leading-relaxed"
+      className="bg-white text-[#2c3e50] font-['Tajawal'] leading-relaxed overflow-hidden w-full"
     >
       {/* Official Unified Header */}
       <div className="flex justify-between items-center border-b-2 border-[#16a085] pb-3.5 mb-5 gap-3">
@@ -248,35 +248,29 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
           </div>
 
           {/* Pledge 3 Signatures */}
-          <div className="grid grid-cols-3 gap-4 text-center pt-5 text-xs font-bold text-gray-800">
-            <div className="border border-gray-200 rounded-xl p-3">
-              <div className="text-[#16a085] mb-2">إقرار وتوقيع الطالب</div>
-              <div className="text-gray-700 text-[11px] mb-4">
-                الاسم: {record.name}
+          <div className="grid grid-cols-3 gap-2 items-stretch text-center w-full pt-5 text-xs font-bold text-gray-800">
+            <div className="border border-gray-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-[90px]">
+              <div className="text-[#16a085]">إقرار وتوقيع الطالب</div>
+              <div className="text-gray-700 text-[11px] my-1">
+                {record.name}
               </div>
-              <div className="text-gray-400 font-mono">
-                التوقيع: ...................
-              </div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
 
-            <div className="border border-gray-200 rounded-xl p-3">
-              <div className="text-[#16a085] mb-2">علم وتوقيع ولي الأمر</div>
-              <div className="text-gray-700 text-[11px] mb-4" dir="ltr">
+            <div className="border border-gray-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-[90px]">
+              <div className="text-[#16a085]">علم وتوقيع ولي الأمر</div>
+              <div className="text-gray-700 text-[11px] my-1" dir="ltr">
                 {formatPhoneDisplay(record.phone)}
               </div>
-              <div className="text-gray-400 font-mono">
-                التوقيع: ...................
-              </div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
 
-            <div className="border border-gray-200 rounded-xl p-3">
-              <div className="text-[#16a085] mb-2">الموجه الطلابي</div>
-              <div className="text-gray-800 text-[11px] mb-4">
+            <div className="border border-gray-200 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-[90px]">
+              <div className="text-[#16a085]">الموجه الطلابي</div>
+              <div className="text-gray-800 text-[11px] my-1">
                 عبدالهادي بن محمد المحسن
               </div>
-              <div className="text-gray-400 font-mono">
-                التوقيع: ...................
-              </div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
           </div>
         </div>
@@ -307,9 +301,26 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
             </p>
 
             <div className="my-3 bg-[#f0fbfc] border border-[#16a085]/40 rounded-xl p-3 flex flex-wrap justify-around items-center gap-3 font-extrabold text-[#16a085] text-xs">
-              <span>اليوم: {meetingDay || '................'}</span>
-              <span>
-                الموافق: {meetingDate ? meetingDate : '.... / .... / 144هـ'}
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>اليوم:</span>
+                {meetingDay ? (
+                  <span>{meetingDay}</span>
+                ) : (
+                  <span className="inline-block w-20 border-b-2 border-dotted border-slate-400" />
+                )}
+              </span>
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>الموافق:</span>
+                {meetingDate ? (
+                  <span>{meetingDate}</span>
+                ) : (
+                  <span className="inline-flex items-baseline gap-1">
+                    <span className="inline-block w-8 border-b-2 border-dotted border-slate-400" />
+                    <span>/</span>
+                    <span className="inline-block w-8 border-b-2 border-dotted border-slate-400" />
+                    <span>/ 144هـ</span>
+                  </span>
+                )}
               </span>
               <span>الساعة: {meetingTime || '09:00 صباحاً'}</span>
             </div>
@@ -320,20 +331,16 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-6 text-center pt-3 text-xs font-bold text-gray-800">
-            <div>
-              <div className="text-[#16a085] mb-1">الموجه الطلابي</div>
-              <div className="mb-4">عبدالهادي بن محمد المحسن</div>
-              <div className="text-gray-400 font-mono">
-                التوقيع: ......................
-              </div>
+          <div className="grid grid-cols-2 gap-4 items-stretch text-center w-full pt-3 text-xs font-bold text-gray-800">
+            <div className="flex flex-col justify-between min-h-[90px] px-2">
+              <div className="text-[#16a085]">الموجه الطلابي</div>
+              <div className="my-1">عبدالهادي بن محمد المحسن</div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
-            <div>
-              <div className="text-[#16a085] mb-1">مدير المدرسة</div>
-              <div className="mb-4">&nbsp;</div>
-              <div className="text-gray-400 font-mono">
-                الختم والتوقيع: ......................
-              </div>
+            <div className="flex flex-col justify-between min-h-[90px] px-2">
+              <div className="text-[#16a085]">مدير المدرسة</div>
+              <div className="text-[11px] text-gray-500 my-1">الختم والتوقيع</div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
           </div>
 
@@ -348,10 +355,19 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
               الصادر بتاريخ ({todayStr})، وسأقوم بمراجعة مكتب التوجيه الطلابي في
               الموعد المحدد بإذن الله.
             </p>
-            <div className="flex justify-between items-center mt-3 font-bold text-gray-700">
-              <span>اسم ولي الأمر: ................................</span>
-              <span>التوقيع: ......................</span>
-              <span>التاريخ: .... / .... / 144هـ</span>
+            <div className="grid grid-cols-3 gap-2 items-stretch text-center w-full mt-4 font-bold text-gray-700 text-xs">
+              <div className="flex flex-col justify-between min-h-[56px] px-1">
+                <span>اسم ولي الأمر</span>
+                <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
+              </div>
+              <div className="flex flex-col justify-between min-h-[56px] px-1">
+                <span>التوقيع</span>
+                <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
+              </div>
+              <div className="flex flex-col justify-between min-h-[56px] px-1">
+                <span>التاريخ</span>
+                <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
+              </div>
             </div>
           </div>
         </div>
@@ -429,29 +445,24 @@ export const OfficialFormsModal: React.FC<OfficialFormsModalProps> = ({
           </div>
 
           {/* Committee Signatures */}
-          <div className="grid grid-cols-3 gap-4 text-center pt-4 text-xs font-bold text-gray-800">
-            <div>
-              <div className="text-[#16a085] mb-1">الموجه الطلابي</div>
-              <div className="mb-4">عبدالهادي بن محمد المحسن</div>
-              <div className="text-gray-400 font-mono">
-                ......................
+          <div className="grid grid-cols-3 gap-2 items-stretch text-center w-full pt-4 text-xs font-bold text-gray-800">
+            <div className="flex flex-col justify-between min-h-[90px] px-1">
+              <div className="text-[#16a085]">الموجه الطلابي</div>
+              <div className="text-[11px] sm:text-xs my-1">
+                عبدالهادي بن محمد المحسن
               </div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
-            <div>
-              <div className="text-[#16a085] mb-1">وكيل شؤون الطلاب</div>
-              <div className="mb-4">سلمان علي المشاري</div>
-              <div className="text-gray-400 font-mono">
-                ......................
+            <div className="flex flex-col justify-between min-h-[90px] px-1">
+              <div className="text-[#16a085]">وكيل شؤون الطلاب</div>
+              <div className="text-[11px] sm:text-xs my-1">
+                سلمان علي المشاري
               </div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
-            <div>
-              <div className="text-[#16a085] mb-1">
-                مدير المدرسة / رئيس اللجنة
-              </div>
-              <div className="mb-4">&nbsp;</div>
-              <div className="text-gray-400 font-mono">
-                ......................
-              </div>
+            <div className="flex flex-col justify-between min-h-[90px] px-1">
+              <div className="text-[#16a085]">مدير المدرسة / رئيس اللجنة</div>
+              <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
             </div>
           </div>
         </div>

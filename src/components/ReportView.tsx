@@ -327,9 +327,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
   <br><br>
   <table width="100%" cellpadding="10" cellspacing="0" style="border: none; text-align: center; margin-top: 30px; font-family: 'Tajawal', Tahoma, sans-serif; color: #34495e;">
     <tr>
-      <td style="border: none; width: 33%; font-size: 10pt;"><strong style="color: #16a085;">توقيع الطالب (أو الطلاب)</strong><br><br><br>........................</td>
-      <td style="border: none; width: 33%; font-size: 10pt;"><strong style="color: #16a085;">توقيع وكيل المدرسة</strong><br><br><br>........................</td>
-      <td style="border: none; width: 34%; font-size: 10pt;"><strong style="color: #16a085;">توقيع مدير المدرسة</strong><br><br><br>........................</td>
+      <td style="border: none; width: 33%; font-size: 10pt; vertical-align: bottom;"><strong style="color: #16a085;">توقيع الطالب (أو الطلاب)</strong><div style="border-bottom: 2px dotted #94a3b8; width: 80%; margin: 28px auto 0;"></div></td>
+      <td style="border: none; width: 33%; font-size: 10pt; vertical-align: bottom;"><strong style="color: #16a085;">توقيع وكيل المدرسة</strong><div style="border-bottom: 2px dotted #94a3b8; width: 80%; margin: 28px auto 0;"></div></td>
+      <td style="border: none; width: 34%; font-size: 10pt; vertical-align: bottom;"><strong style="color: #16a085;">توقيع مدير المدرسة</strong><div style="border-bottom: 2px dotted #94a3b8; width: 80%; margin: 28px auto 0;"></div></td>
     </tr>
   </table>
   <p style="text-align: center; margin-top: 24px; font-size: 9pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px;">
@@ -408,7 +408,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       <div
         id="report-container"
         dir="rtl"
-        className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative font-['Tajawal']"
+        className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border border-gray-200 shadow-lg text-[#2c3e50] leading-relaxed relative font-['Tajawal'] overflow-hidden w-full"
       >
         {/* 3-Column Balanced Document Header */}
         <div className="flex flex-col sm:flex-row justify-between items-center border-b-2 border-[#16a085] pb-4 mb-5 gap-3">
@@ -741,33 +741,32 @@ export const ReportView: React.FC<ReportViewProps> = ({
         )}
 
         {/* Signatures */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 text-center mt-8 pt-4 text-xs md:text-sm font-bold text-gray-700">
-          <div>
-            <div className="text-[#16a085] mb-4">
+        <div className="grid grid-cols-3 gap-2 items-stretch text-center w-full mt-8 pt-4 text-xs md:text-sm font-bold text-gray-700">
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">
               {isSemesterSummaryOnly
                 ? 'الموجه الطلابي'
                 : 'توقيع الطلاب المعنيين'}
             </div>
             {isSemesterSummaryOnly && (
-              <div className="text-xs text-gray-800 mb-2">
+              <div className="text-[11px] sm:text-xs text-gray-800 my-1">
                 عبدالهادي بن محمد المحسن
               </div>
             )}
-            <div className="text-gray-400 font-mono">......................</div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
-          <div>
-            <div className="text-[#16a085] mb-4">وكيل شؤون الطلاب</div>
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">وكيل شؤون الطلاب</div>
             {isSemesterSummaryOnly && (
-              <div className="text-xs text-gray-800 mb-2">
+              <div className="text-[11px] sm:text-xs text-gray-800 my-1">
                 سلمان علي المشاري
               </div>
             )}
-            <div className="text-gray-400 font-mono">......................</div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
-          <div>
-            <div className="text-[#16a085] mb-4">يُعتمد / مدير المدرسة</div>
-            {isSemesterSummaryOnly && <div className="mb-2">&nbsp;</div>}
-            <div className="text-gray-400 font-mono">......................</div>
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">يُعتمد / مدير المدرسة</div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
         </div>
       </div>

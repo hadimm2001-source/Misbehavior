@@ -517,7 +517,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       <div
         id="student-profile-print-sheet"
         dir="rtl"
-        className="hidden bg-white text-[#2c3e50] font-['Tajawal']"
+        className="hidden bg-white text-[#2c3e50] font-['Tajawal'] overflow-hidden w-full"
       >
         {/* Official Header */}
         <div className="flex justify-between items-center border-b-2 border-[#16a085] pb-3 mb-5">
@@ -647,19 +647,24 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
         </div>
 
         {/* Signatures */}
-        <div className="grid grid-cols-3 gap-4 text-center mt-8 pt-2 text-xs font-bold text-gray-800">
-          <div>
-            <div className="text-[#16a085] mb-6">الموجه الطلابي</div>
-            <div className="text-gray-700 mb-1">عبدالهادي بن محمد المحسن</div>
-            <div className="text-gray-400 font-mono">......................</div>
+        <div className="grid grid-cols-3 gap-2 items-stretch text-center w-full mt-8 pt-2 text-xs font-bold text-gray-800">
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">الموجه الطلابي</div>
+            <div className="text-gray-700 text-[11px] sm:text-xs my-1">
+              عبدالهادي بن محمد المحسن
+            </div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
-          <div>
-            <div className="text-[#16a085] mb-6">وكيل شؤون الطلاب</div>
-            <div className="text-gray-400 font-mono mt-5">......................</div>
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">وكيل شؤون الطلاب</div>
+            <div className="text-gray-700 text-[11px] sm:text-xs my-1">
+              سلمان علي المشاري
+            </div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
-          <div>
-            <div className="text-[#16a085] mb-6">مدير المدرسة</div>
-            <div className="text-gray-400 font-mono mt-5">......................</div>
+          <div className="flex flex-col justify-between min-h-[90px] px-1">
+            <div className="text-[#16a085]">مدير المدرسة</div>
+            <div className="border-b-2 border-dotted border-slate-400 w-full mt-4" />
           </div>
         </div>
 
