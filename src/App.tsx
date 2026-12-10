@@ -934,8 +934,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#f0fbfc] text-[#2c3e50] p-2.5 sm:p-4 md:p-6 font-['Tajawal'] flex flex-col">
-      <div className="max-w-5xl w-full mx-auto flex-1 min-w-0">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#f0fbfc] text-[#2c3e50] py-3 sm:py-4 md:py-6 font-['Tajawal'] flex flex-col">
+      <div className="max-w-[1440px] w-full px-4 mx-auto flex-1 min-w-0">
         {/* Header */}
         <Header
           isActive={true}
